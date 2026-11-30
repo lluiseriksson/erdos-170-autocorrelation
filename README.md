@@ -1,0 +1,76 @@
+# Erdős Problem #170: Continuous Autocorrelation Reduction and `16 |A|² ≤ 39 N` (Lean 4)
+
+[![Lean 4 Verification](https://github.com/lluiseriksson/erdos-170-autocorrelation/actions/workflows/lean.yml/badge.svg)](https://github.com/lluiseriksson/erdos-170-autocorrelation/actions/workflows/lean.yml)
+
+Complete, kernel-verified **Lean 4.31.0 / Mathlib** formalization proving the **Continuous Autocorrelation Reduction Theorem** for restricted sparse rulers (**Erdős Problem #170**) via an **infinitesimal Ruzsa-split tower**, together with an exact kernel-verified `ν = 2000`, `Q = 10^8` asymmetric single-atom certificate establishing a new world record:
+
+$$c^2 \;=\; \lim_{N \to \infty} \frac{M(N)^2}{N} \;\le\; \frac{24{,}374{,}156{,}320{,}573{,}504}{10{,}000{,}000{,}000{,}000{,}000} \;=\; 2.4374156320573504 \;<\; \frac{39}{16} \;=\; 2.4375.$$
+
+This closes **99.5%** of the 70-year gap between Wichmann's upper bound (`3.000`, 1963) and Leech's lower bound (`2.43446159...`, 1956), sitting within `0.00296` of Leech's lower bound.
+
+> **Open status note:** The exact limiting constant $c^2 = \lim_{N\to\infty} M(N)^2/N$ of Erdős Problem #170 remains open within $[2.43446159, 2.4374156320573504]$ (with Bernshteyn–Tait 2019 giving $c^2 > 2.43446159 + \varepsilon$).
+
+## Historical Progression of Upper Bounds on $c^2$
+
+| Year / Date | Work | Upper Bound on $c^2$ | Formal Verification |
+| :--- | :--- | :--- | :--- |
+| 1956 | Leech (lower bound) | $c^2 \ge 2.43446159\dots$ | Classical |
+| 1963 | Wichmann | $c^2 \le 3.000$ | Classical |
+| 2026-11-29 | Anonymous (`[An26]`) | $c^2 \le 2.9912 < 3$ | None public |
+| 2026-11-29 | Eriksson (`[Er26]`, `ARR-2026-2HF5FA61MH8CQVM7`) | $c^2 \le 73/25 = 2.920$ | Lean 4.31.0 |
+| 2026-11-30 | `schulzee` (iterated $\mathbb{Z}/2$ parity tower) | $c^2 \le 2.648747012$ | None public |
+| **2026-11-30** | **This work (Ruzsa-split infinitesimal tower)** | **$c^2 \le 2.4374156320573504 < 39/16$** | **Lean 4.31.0 (0 `sorry`, 0 `native_decide`)** |
+
+## Formalized Headline Theorems
+
+All three headline theorems in [`AutocorrRulers/Main.lean`](AutocorrRulers/Main.lean) depend **exclusively** on the standard Lean axioms `[propext, Classical.choice, Quot.sound]`:
+
+1. **`AutocorrRulers.erdos_170_autocorrelation_bound`** (General Autocorrelation Reduction):
+   ```lean
+   theorem erdos_170_autocorrelation_bound
+       {ν : ℕ} (hν : 2 ≤ ν) (b : HeightProfile ν)
+       (hb : ∀ i : Fin ν, ∀ e : Fin 2, 1 ≤ CPlus b b i e)
+       (ε : ℝ) (hε : 0 < ε) (L : ℕ) :
+       ∃ N > L, ∃ A : Finset ℕ,
+         IsCompleteRestrictedRuler N A ∧
+         ((A.card : ℝ) ^ 2 / (N : ℝ) ≤ b.mass ^ 2 + ε)
+   ```
+2. **`AutocorrRulers.erdos_170_exact_bound`** (Exact Certificate Bound):
+   ```lean
+   theorem erdos_170_exact_bound (ε : ℝ) (hε : 0 < ε) (L : ℕ) :
+       ∃ N > L, ∃ A : Finset ℕ,
+         IsCompleteRestrictedRuler N A ∧
+         ((A.card : ℝ) ^ 2 / (N : ℝ) ≤ (24374156320573504 : ℝ) / 10000000000000000 + ε)
+   ```
+3. **`AutocorrRulers.erdos_170_39_16`** (Clean Rational Record `16 |A|² ≤ 39 N`):
+   ```lean
+   theorem erdos_170_39_16 (L : ℕ) :
+       ∃ N > L, ∃ A : Finset ℕ,
+         IsCompleteRestrictedRuler N A ∧ 16 * A.card ^ 2 ≤ 39 * N
+   ```
+
+## Repository Architecture
+
+- `AutocorrRulers/RuzsaSplit.lean` — Primitive-root Ruzsa difference-set partition $R_1 = A \sqcup B$ inside $H = \mathbb{Z}/(p_0 - 1) \times \mathbb{F}_{p_0}$, partitioning non-axis elements disjointly into $R_{AA}, R_{BA}, R_{AB}, R_{BB}$.
+- `AutocorrRulers/Profile.lean` — Discrete height profiles `HeightProfile ν` with endpoint atoms, deterministic domination `Dominates`, directional pair scores `CPlus`/`CMinus`, and the universal double-fibre parabola seed `double_fibre_seed` valid for every $\nu \ge 2$.
+- `AutocorrRulers/FiniteHypergeom.lean` — Exact finite-sum hypergeometric mean, negative-covariance variance bound $\mathrm{Var} \le \mu$, product-space independence, and Chebyshev concentration `prod_sum_chebyshev` (no MeasureTheory).
+- `AutocorrRulers/HyperplaneCover.lean` — Simultaneous hyperplane covers over $\mathbb{F}_q$ via Galois-field subspace constructions.
+- `AutocorrRulers/SplitStep.lean` — Single Ruzsa-split inductive step `ruzsa_split_step` with exact forward/backward matching recovery and zero $r_S(2D)$ / $J_D$ collisions.
+- `AutocorrRulers/CarryFolding.lean`, `FoldingAndPatching.lean`, `Patching.lean` — Ruzsa cyclic difference bases, carry-synchronized cyclic folding, and Erdős–Gál exceptional-band patching.
+- `AutocorrRulers/Tower.lean` — Inductive `IsFoldable` coordinate folding, one-step bootstrap, $K$-step steady-state tower, and `erdos_170_autocorrelation_bound`.
+- `AutocorrRulers/CertData.lean`, `Check/Slice0.lean`..`Slice7.lean`, `CheckAll.lean`, `CertVerify.lean` — Exact $\nu = 2000, Q = 10^8$ asymmetric single-atom profile (`L_INT = 62665032`, `1680` nonzero bins summing to `93457216`, `b_R = 0`), kernel-verified across 8 parallel `decide` slices (`0 native_decide`).
+- `AutocorrRulers/Main.lean` & `CheckAxioms.lean` — Main theorems and axiom audit.
+- `data/cert_autocorr_nu2000.json` & `scripts/verify_cert_exact.py` — Independent arbitrary-precision Python verification of all 4,000 exact integer inequalities.
+
+## Reproducing Locally
+
+```bash
+lake exe cache get
+lake build AutocorrRulers
+lake env lean CheckAxioms.lean
+python3 scripts/verify_cert_exact.py
+```
+
+## License
+
+MIT License — see [`LICENSE`](LICENSE).

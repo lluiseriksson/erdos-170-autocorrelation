@@ -1,0 +1,5 @@
+import AutocorrRulers
+
+#print axioms AutocorrRulers.erdos_170_autocorrelation_bound
+#print axioms AutocorrRulers.erdos_170_exact_bound
+#print axioms AutocorrRulers.erdos_170_39_16

@@ -1,0 +1,55 @@
+name: Lean 4 Formal Verification (Erdős #170 Autocorrelation Record)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean 4 toolchain
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Fetch Mathlib cache
+        run: |
+          lake exe cache get
+
+      - name: Verify zero sorry / admit / native_decide / custom axioms in code
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+          bad = []
+          for p in sorted(list(pathlib.Path("AutocorrRulers").rglob("*.lean")) + [pathlib.Path("AutocorrRulers.lean")]):
+              txt = p.read_text(encoding="utf-8")
+              # Strip /- ... -/ block comments and -- line comments
+              txt = re.sub(r'/-.*?-/', '', txt, flags=re.S)
+              for lineno, line in enumerate(txt.splitlines(), 1):
+                  code = line.split('--', 1)[0]
+                  if re.search(r'\b(sorry|admit|native_decide)\b', code) or re.match(r'^\s*axiom\b', code):
+                      bad.append(f"{p}:{lineno}: {code.strip()}")
+          if bad:
+              print("FORBIDDEN TOKENS FOUND:", *bad, sep="\n")
+              sys.exit(1)
+          print("Syntactic audit passed: 0 sorry, 0 admit, 0 native_decide, 0 custom axioms.")
+          EOF
+
+      - name: Build full Lean 4 proof (0 sorry, kernel-checked)
+        run: |
+          lake build AutocorrRulers
+
+      - name: Audit exact axioms of headline theorems
+        run: |
+          lake env lean CheckAxioms.lean | tee axioms.txt
+          grep -q "AutocorrRulers.erdos_170_autocorrelation_bound.*propext.*Classical.choice.*Quot.sound" axioms.txt
+          grep -q "AutocorrRulers.erdos_170_exact_bound.*propext.*Classical.choice.*Quot.sound" axioms.txt
+          grep -q "AutocorrRulers.erdos_170_39_16.*propext.*Classical.choice.*Quot.sound" axioms.txt
+          ! grep -iE 'sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler' axioms.txt

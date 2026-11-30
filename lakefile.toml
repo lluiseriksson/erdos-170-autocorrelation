@@ -1,0 +1,11 @@
+name = "erdos-170-autocorrelation"
+version = "1.0.0"
+defaultTargets = ["AutocorrRulers"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.31.0"
+
+[[lean_lib]]
+name = "AutocorrRulers"
