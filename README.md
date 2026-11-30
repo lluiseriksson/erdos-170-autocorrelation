@@ -2,19 +2,21 @@
 
 [![Lean 4 Verification](https://github.com/lluiseriksson/erdos-170-autocorrelation/actions/workflows/lean.yml/badge.svg)](https://github.com/lluiseriksson/erdos-170-autocorrelation/actions/workflows/lean.yml)
 
-Complete, kernel-verified **Lean 4.31.0 / Mathlib** formalization proving the **Continuous Autocorrelation Reduction Theorem** for restricted sparse rulers (**Erdős Problem #170**) via an **infinitesimal Ruzsa-split tower**, together with an exact kernel-verified `ν = 2000`, `Q = 10^8` asymmetric single-atom certificate establishing a new world record:
+**Paper (AIRR.SCIENCE):** [`ARR-2026-10K61V251K9NX9NG`](https://airr.science/papers/ARR-2026-10K61V251K9NX9NG/) · **PDF:** [`paper/main.pdf`](paper/main.pdf)
 
-$$c^2 \;=\; \lim_{N \to \infty} \frac{M(N)^2}{N} \;\le\; \frac{24{,}374{,}156{,}320{,}573{,}504}{10{,}000{,}000{,}000{,}000{,}000} \;=\; 2.4374156320573504 \;<\; \frac{39}{16} \;=\; 2.4375.$$
+Complete, kernel-verified **Lean 4.31.0 / Mathlib** formalization proving the **Continuous Autocorrelation Reduction Theorem** for restricted sparse rulers (**Erdős Problem #170**) via an **infinitesimal Ruzsa-split tower**—yielding the exact variational characterization $c^2 = \mathcal{A}$ (Corollary 1.3 of the paper)—together with an exact kernel-verified `ν = 2000`, `Q = 10^8` asymmetric single-atom certificate establishing:
 
-This closes **99.5%** of the 70-year gap between Wichmann's upper bound (`3.000`, 1963) and Leech's lower bound (`2.43446159...`, 1956), sitting within `0.00296` of Leech's lower bound.
+$$c^2 \;=\; \mathcal{A} \;=\; \lim_{N \to \infty} \frac{M(N)^2}{N} \;\le\; \frac{24{,}374{,}156{,}320{,}573{,}504}{10{,}000{,}000{,}000{,}000{,}000} \;=\; 2.4374156320573504 \;<\; \frac{39}{16} \;=\; 2.4375.$$
 
-> **Open status note:** The exact limiting constant $c^2 = \lim_{N\to\infty} M(N)^2/N$ of Erdős Problem #170 remains open within $[2.43446159, 2.4374156320573504]$ (with Bernshteyn–Tait 2019 giving $c^2 > 2.43446159 + \varepsilon$).
+This closes **99.5%** of the gap between Wichmann's 1963 upper bound (`3.000`) and Leech's 1956 lower bound (`2.434467256...`), sitting within `0.00295` of Leech's lower bound.
+
+> **Open status note:** While Corollary 1.3 proves the exact identity $c^2 = \mathcal{A}$, the exact numerical value of $c^2 = \mathcal{A}$ remains open within $(2.434467256, 2.4374156320573504]$ (with Bernshteyn–Tait 2019 giving $c^2 > 2.434467256 + \varepsilon$).
 
 ## Historical Progression of Upper Bounds on $c^2$
 
 | Year / Date | Work | Upper Bound on $c^2$ | Formal Verification |
 | :--- | :--- | :--- | :--- |
-| 1956 | Leech (lower bound) | $c^2 \ge 2.43446159\dots$ | Classical |
+| 1956 | Leech (lower bound) | $c^2 \ge 2.434467256\dots$ | Classical |
 | 1963 | Wichmann | $c^2 \le 3.000$ | Classical |
 | 2026-11-29 | Anonymous (`[An26]`) | $c^2 \le 2.9912 < 3$ | None public |
 | 2026-11-29 | Eriksson (`[Er26]`, `ARR-2026-2HF5FA61MH8CQVM7`) | $c^2 \le 73/25 = 2.920$ | Lean 4.31.0 |
@@ -61,6 +63,7 @@ All three headline theorems in [`AutocorrRulers/Main.lean`](AutocorrRulers/Main.
 - `AutocorrRulers/CertData.lean`, `Check/Slice0.lean`..`Slice7.lean`, `CheckAll.lean`, `CertVerify.lean` — Exact $\nu = 2000, Q = 10^8$ asymmetric single-atom profile (`L_INT = 62665032`, `1680` nonzero bins summing to `93457216`, `b_R = 0`), kernel-verified across 8 parallel `decide` slices (`0 native_decide`).
 - `AutocorrRulers/Main.lean` & `CheckAxioms.lean` — Main theorems and axiom audit.
 - `data/cert_autocorr_nu2000.json` & `scripts/verify_cert_exact.py` — Independent arbitrary-precision Python verification of all 4,000 exact integer inequalities.
+- `paper/main.tex` & `paper/main.pdf` — Self-contained 21-page research manuscript (including complete proofs of all lemmas, exact variational proof of $c^2 = \mathcal{A}$, and Appendix A listing all 1,360 nontrivial integer weights).
 
 ## Reproducing Locally
 

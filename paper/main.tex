@@ -1,0 +1,1090 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\CPlus}{C_+}
+\newcommand{\CMinus}{C_-}
+\newcommand{\Ac}{\mathcal{A}}
+
+\title{\textbf{Continuous Autocorrelation Reduction for Erd\H{o}s Problem \#170:\\
+Formally Verified Sparse Rulers with $16|A|^2 \le 39N$}}
+
+\author{Lluis Eriksson\\[4pt]
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A \emph{complete restricted sparse ruler} (or \emph{restricted difference basis}) of span $N$ is a finite subset $A \subseteq \{0, 1, \dots, N\}$ whose difference set $A - A$ contains $\{1, 2, \dots, N\}$. Let $M(N)$ denote the minimum cardinality of such a set. By a classical theorem of R\'edei and R\'enyi (1949), the limiting constant $c^2 := \lim_{N \to \infty} M(N)^2 / N$ exists; determining its value is Erd\H{o}s Problem \#170. For over sixty years, the best bounds were Leech's (1956) lower bound $c^2 \ge 2.434467256\dots$ (strictly improved by an unspecified constant by Bernshteyn and Tait in 2019) and Wichmann's (1963) upper bound $c^2 \le 3$. Following a rapid succession of late-November 2026 improvements below $3$---reaching $2.9912$ (Anonymous), $73/25 = 2.920$ (Eriksson, Lean~4), and $2.648747012$ (\texttt{schulzee}, via an iterated $\Z/2$ parity tower)---we prove a general \emph{Autocorrelation Reduction Theorem}: for every integer $\nu \ge 2$ and every nonnegative discrete height profile $b = (b_0,\dots,b_{\nu-1}; b_L, b_R)$ satisfying the uniform pair-score condition $\CPlus(b,b)(i,e) \ge 1$ for all $0 \le i < \nu$ and $e \in \{0,1\}$, one has
+\[
+c^2 \;\le\; |b|^2 \;=\; \Bigl(b_L + b_R + \sum_{a=0}^{\nu-1} b_a\Bigr)^2.
+\]
+Combining this reduction with a weak-$*$ compactness lower bound establishes the exact variational characterization
+\[
+c^2 \;=\; \Ac \;:=\; \inf\bigl\{\mu([0,1])^2 : \mu \in \mathcal{M}_+([0,1]),\; \mu * \tilde{\mu} \ge \lambda|_{[-1,1]}\bigr\},
+\]
+where $\lambda$ denotes Lebesgue measure on $\R$.
+
+The engine of the upper bound is an \emph{infinitesimal Ruzsa-split tower}: at each step, we partition the Ruzsa primitive-root difference set $R_1 = \{(j, g^j)\} \subseteq \Z/(p_0-1) \times \F_{p_0}$ into $A \sqcup B$ with $|B| / |R_1| \approx \lambda \to 0^+$. This partitions non-axis differences disjointly into $R_{AA}$ (inheriting prior coverage), $R_{BA}$ (forward edges $y - s = +D$), $R_{AB}$ (backward edges $s - y = +D$), and $R_{BB}$ (uncovered fraction $\approx \lambda^2$), completely eliminating self-autocorrelation waste, $2$-torsion blowup, and matching collisions. Combining the general reduction theorem with a kernel-verified $\nu = 2000$, $Q = 10^8$ asymmetric single-atom certificate ($b_L = 0.62665032$, $b_R = 0$, $320$ leading zeros, plateau $1/b_L \approx 1.5958$), we establish the improved upper bound
+\[
+c^2 \;\le\; \frac{24{,}374{,}156{,}320{,}573{,}504}{10{,}000{,}000{,}000{,}000{,}000} \;=\; 2.4374156320573504 \;<\; \frac{39}{16} \;=\; 2.4375,
+\]
+and in particular $16|A|^2 \le 39N$ for arbitrarily large $N$, closing $99.5\%$ of the gap between Wichmann's upper bound ($3$) and Leech's lower bound ($2.434467256\dots$). Both the discrete reduction theorem and the exact record certificate are formally verified in Lean~4.31.0 / Mathlib with zero \texttt{sorry}, zero \texttt{native\_decide}, and only the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. The exact numerical value of $c^2 = \Ac$ remains open within $(2.434467256, 2.4374156320573504]$.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+For a positive integer $N$, a subset $A \subseteq \{0, 1, \dots, N\}$ is a \emph{complete restricted sparse ruler} (also called a \emph{restricted difference basis} for $\{1, \dots, N\}$) if every distance $d \in \{1, 2, \dots, N\}$ is represented as $d = a' - a$ for some $a, a' \in A$. Let $M(N)$ be the minimum cardinality of such a set $A$. R\'edei and R\'enyi~\cite{RedeiRenyi1949} proved that the asymptotic constant
+\[
+c^2 \;:=\; \lim_{N \to \infty} \frac{M(N)^2}{N}
+\]
+exists; determining $c$ is Erd\H{o}s Problem \#170~\cite{ErdosProblems170} (see also Erd\H{o}s and G\'al~\cite{ErdosGal1948}).
+
+Leech~\cite{Leech1956} established the classical lower bound $c^2 \ge 2.434467256\dots$ via a Fourier-analytic cosine transform argument, and Bernshteyn and Tait~\cite{BernshteynTait2019} proved a strict improvement $c^2 > 2.434467256 + \varepsilon$ for a small absolute constant $\varepsilon > 0$. On the upper-bound side, Wichmann~\cite{Wichmann1963} constructed explicit restricted sparse rulers yielding $c^2 \le 3$, a barrier that stood unbroken for sixty-three years.
+
+In late November 2026, a rapid sequence of preprints lowered the upper bound below $3$ (Table~\ref{tab:history}). First, an anonymous preprint~\cite{Anon2026} introduced simultaneous hyperplane covers over $\F_q$ combined with carry-synchronized cyclic folding to reach $c^2 \le 2.9912 < 3$ (without public code). Hours later, Eriksson~\cite{Eriksson2026} introduced a parabola-sampling LP framework and the first complete Lean~4 formalization, improving the gap below $3$ more than ninefold to $25|A|^2 \le 73N$ ($c^2 \le 2.920$). Immediately thereafter, \texttt{schulzee}~\cite{Schulzee2026} observed that iterating a $\Z/2$ parity-lifting step on top of the folding infrastructure pushes the bound to $c^2 \le 2.648747012$ (without a Lean~4 formalization of the iterated tower).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Historical progression of bounds on $c^2 = \lim_{N\to\infty} M(N)^2 / N$ (Erd\H{o}s Problem \#170). Peer-reviewed results are separated from late-November 2026 unrefereed preprints.}
+\label{tab:history}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Date & Work & Bound on $c^2$ & Status / Verification \\
+\midrule
+1956 & Leech~\cite{Leech1956} (lower) & $c^2 \ge 2.434467256\dots$ & Published \\
+2019 & Bernshteyn--Tait~\cite{BernshteynTait2019} (lower) & $c^2 > 2.434467256 + \varepsilon$ & Published \\
+\midrule
+1963 & Wichmann~\cite{Wichmann1963} & $c^2 \le 3.000$ & Published \\
+2026-11-29 & Anonymous~\cite{Anon2026} & $c^2 \le 2.9912$ & Unrefereed (no public code) \\
+2026-11-29 & Eriksson~\cite{Eriksson2026} & $c^2 \le 73/25 = 2.920$ & Preprint; Lean~4.31.0 \\
+2026-11-30 & \texttt{schulzee}~\cite{Schulzee2026} ($\Z/2$ tower) & $c^2 \le 2.648747012$ & Unrefereed (no Lean proof) \\
+\textbf{2026-11-30} & \textbf{This work (Ruzsa-split)} & $\mathbf{2.4374156320573504 < 39/16}$ & \textbf{Self-contained + Lean~4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why the \texorpdfstring{$\Z/2$}{Z/2} Parity Tower Stalls---and How the Ruzsa Split Breaks Through}
+
+In the $\Z/2$ parity step of~\cite{Schulzee2026}, old marks are placed in coset $0 \in \Z/2$ and partner marks in coset $1 \in \Z/2$, forcing a fixed step ratio $\alpha = \gamma = 1/\sqrt{2}$ per iteration. Consequently, half of all group differences land in coset $1$ and must be covered strictly by \emph{cross-pairs} between the previous profile and the new partner profile, while the partner profile's \emph{own} self-autocorrelation is completely wasted (and $2$-torsion elements in $(\Z/2)^K$ produce $2^K$-fold collisions that must be carefully controlled).
+
+We replace $\Z/2$ by an \emph{infinitesimal Ruzsa-split step} inside $H = \Z/(p_0 - 1) \times \F_{p_0}$ of order $M = p_0(p_0 - 1)$ with prime $p_0 \to \infty$, adapting Ruzsa's primitive-root Sidon/difference construction~\cite{Ruzsa1993}. Partitioning the Ruzsa primitive-root difference set $R_1 = \{(j, g^j) : 0 \le j < p_0 - 1\}$ into $R_1 = A \sqcup B$ with $|A| = a_R \approx (1 - \lambda)(p_0 - 1)$ and $|B| = b_R \approx \lambda(p_0 - 1)$ yields normalized weights $\alpha = a_R / \sqrt{M} \approx 1 - \lambda$ and $\gamma = b_R / \sqrt{M} \approx \lambda$ with $\lambda \to 0^+$. Every non-axis element $r \in H$ (all except a fraction $\le 2/(p_0 - 1)$) has a \emph{unique} representation in $R_1 - R_1$, partitioning non-axis differences into four disjoint sets:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item $R_{AA} \subseteq A - A$ (fraction $\alpha^2 \approx (1 - \lambda)^2$): inherits coverage from the previous step, shrinking prior exceptions by $\alpha^2$;
+  \item $R_{BA} \subseteq B - A$ (fraction $\alpha\gamma \approx \lambda(1-\lambda)$): covered exclusively by \emph{forward} partner--old edges $y - s = +D$;
+  \item $R_{AB} \subseteq A - B$ (fraction $\alpha\gamma \approx \lambda(1-\lambda)$): covered exclusively by \emph{backward} old--partner edges $s - y = +D$;
+  \item $R_{BB} \subseteq B - B$ (fraction $\gamma^2 \approx \lambda^2$): discarded as an $O(\lambda^2)$ exception.
+\end{enumerate}
+Because $R_{BA}$ and $R_{AB}$ are disjoint and every positive target $D = (d, g)$ ($d \ge 1$) separates forward pairs ($s_1 < y_1$) from backward pairs ($y_1 < s_1$) by the sign of the height difference, \emph{every} edge $(s, y)$ uniquely recovers both its direction and its target $D$. There are zero $r_S(2D)$ collisions, zero $J_D$ collisions, and zero $2$-torsion obstructions. Moreover, in the limit $\lambda \to 0^+$, the geometric sum of uncovered $R_{BB}$ fractions satisfies $\gamma^2 / (1 - \alpha^2) < \gamma \approx \lambda \to 0$, while the profile converges to an arbitrary self-covering autocorrelation profile $b$.
+
+\subsection{Main Theorems}
+
+\begin{definition}[Discrete Height Profile and Directional Pair Scores]
+\label{def:profile}
+For an integer $\nu \ge 2$, a \emph{discrete height profile} $b = (b_0, \dots, b_{\nu-1}; b_L, b_R)$ consists of nonnegative real bin masses $b_a \ge 0$ ($0 \le a < \nu$) and endpoint atoms $b_L, b_R \ge 0$. Its \emph{total mass} is
+\[
+|b| \;:=\; \sum_{a=0}^{\nu-1} b_a + b_L + b_R.
+\]
+Extending $b_k := 0$ for $k \ge \nu$, the \emph{forward} and \emph{backward directional pair scores} of two profiles $\beta, \omega$ at bin $i \in \{0, \dots, \nu - 1\}$ and endpoint offset $e \in \{0, 1\}$ are defined by
+\begin{align*}
+\CPlus(\beta, \omega)(i, e) &\;:=\; \nu \Bigl(\sum_{a=0}^{\nu-1} \beta_a \,\omega_{a + i + e} + \beta_L\,\omega_i + \omega_R\,\beta_{\nu - 1 - i}\Bigr), \\
+\CMinus(\beta, \omega)(i, e) &\;:=\; \CPlus(\omega, \beta)(i, e).
+\end{align*}
+In particular, $\CPlus(b, b) = \CMinus(b, b)$ identically for every profile $b$.
+\end{definition}
+
+\begin{theorem}[General Autocorrelation Reduction for Erd\H{o}s Problem \#170]
+\label{thm:reduction}
+Let $\nu \ge 2$ be an integer and let $b = (b_0, \dots, b_{\nu-1}; b_L, b_R)$ be any discrete height profile satisfying
+\begin{equation}
+\label{eq:cplus-cond}
+\CPlus(b, b)(i, e) \;\ge\; 1 \qquad \text{for all } 0 \le i < \nu \text{ and } e \in \{0, 1\}.
+\end{equation}
+Then for every $\varepsilon > 0$ and every $L \in \N$, there exist an integer $N > L$ and a complete restricted sparse ruler $A \subseteq \{0, 1, \dots, N\}$ such that
+\[
+\frac{|A|^2}{N} \;\le\; |b|^2 + \varepsilon.
+\]
+Consequently, combining this $\liminf$ bound with the R\'edei--R\'enyi limit-existence theorem~\cite{RedeiRenyi1949} yields $c^2 = \lim_{N \to \infty} M(N)^2 / N \le |b|^2$.
+\end{theorem}
+
+\begin{corollary}[Exact Continuous Autocorrelation Characterization]
+\label{cor:continuous}
+Let $\mathcal{M}_+([0,1])$ denote the cone of finite nonnegative Borel measures on $[0, 1]$, and for $\mu \in \mathcal{M}_+([0,1])$ let $\mu * \tilde{\mu}$ denote the pushforward of $\mu \otimes \mu$ under $(x, y) \mapsto x - y$. Define
+\[
+\Ac \;:=\; \inf\Bigl\{\mu([0,1])^2 \;:\; \mu \in \mathcal{M}_+([0,1]),\; (\mu * \tilde{\mu})(U) \ge \lambda(U) \text{ for all Borel } U \subseteq [-1, 1]\Bigr\},
+\]
+where $\lambda$ denotes Lebesgue measure on $\R$. Then $c^2 = \Ac$, and the infimum $\Ac$ is attained.
+\end{corollary}
+
+\begin{proof}[Proof from Theorem~\ref{thm:reduction}]
+We establish both inequalities $c^2 \le \Ac$ and $c^2 \ge \Ac$.
+
+\emph{Upper bound ($c^2 \le \Ac$).} Fix any admissible $\mu \in \mathcal{M}_+([0,1])$ and any integer $k \ge 3$. Set
+\[
+w \;:=\; 3k \;\ge\; 9, \qquad M \;:=\; 3k^2 \;\ge\; 27, \qquad \nu \;:=\; M + w \;=\; 3k(k + 1) \;\ge\; 36.
+\]
+Partition $[0, 1]$ into $M$ pairwise disjoint Borel intervals $J_j := [j/M, (j+1)/M)$ ($0 \le j \le M - 2$) and $J_{M-1} := [(M-1)/M, 1]$, and set $m_j := \mu(J_j) \ge 0$ for $0 \le j < M$ (with $m_j := 0$ for $j \notin \{0, \dots, M-1\}$). Then $\sum_{j=0}^{M-1} m_j = \mu([0,1])$.
+
+Define the discrete moving-average bin masses on $\nu = M + w$ bins by
+\[
+b_t \;:=\; \frac{1}{w} \sum_{r=0}^{w-1} m_{t - r} \qquad (0 \le t < \nu).
+\]
+Because every pair $(j, r) \in \{0, \dots, M-1\} \times \{0, \dots, w-1\}$ satisfies $0 \le j + r \le M + w - 2 < \nu$, we have the exact mass identity $\sum_{t=0}^{\nu-1} b_t = \sum_{j=0}^{M-1} m_j = \mu([0,1])$ (zero mass leakage). Moreover, for any integer shift $s \ge 0$ (extending $b_a := 0$ for $a \ge \nu$), substituting $p = a - r_1$ and $j = a + s - r_2$ shows that every $(j, p) \in \{0, \dots, M-1\}^2$ and $(r_1, r_2) \in \{0, \dots, w-1\}^2$ with $r_2 - r_1 = s - (j - p)$ determines a unique $a = p + r_1 \ge 0$ with $a + s = j + r_2 < \nu$. Since the number of pairs $(r_1, r_2) \in \{0, \dots, w-1\}^2$ with $r_2 - r_1 = d$ is $\max(0, w - |d|)$, we obtain the exact identity
+\[
+\nu \sum_{a=0}^{\nu-1} b_a b_{a+s}
+\;=\; \frac{M + w}{w^2} \sum_{j, p = 0}^{M-1} \max\bigl(0,\, w - |j - p - s|\bigr)\, m_j m_p.
+\]
+For any $x \in J_j$ and $y \in J_p$, $|(x - y) - (j - p)/M| \le 1/M$, whence $|j - p - s| \le M|(x - y) - s/M| + 1$ and therefore
+\[
+\max\bigl(0,\, w - |j - p - s|\bigr)
+\;\ge\; (w - 1)\,\Lambda_{\frac{w-1}{M}}\!\Bigl((x - y) - \frac{s}{M}\Bigr),
+\]
+where $\Lambda_h(u) := \max(0, 1 - |u|/h)$ is the continuous tent kernel of half-width $h$ and integral $\int_\R \Lambda_h(u)\,du = h$. Integrating over $J_j \times J_p$ against $\mu \otimes \mu$ and summing over $0 \le j, p < M$ yields
+\[
+\sum_{j,p=0}^{M-1} \max\bigl(0,\, w - |j - p - s|\bigr)\, m_j m_p
+\;\ge\; (w - 1) \int_{\R} \Lambda_{\frac{w-1}{M}}\!\Bigl(u - \frac{s}{M}\Bigr)\, d(\mu * \tilde{\mu})(u).
+\]
+Whenever $0 \le s \le M - w + 1$, the support $[\frac{s - (w-1)}{M}, \frac{s + (w-1)}{M}]$ of $u \mapsto \Lambda_{(w-1)/M}(u - s/M)$ is contained in $[-1, 1]$ (since $w - 1 = 3k - 1 < 3k^2 = M$ for $k \ge 3$). Because $\Lambda_{(w-1)/M} \ge 0$ is continuous and $\mu * \tilde{\mu} \ge \lambda|_{[-1,1]}$ as Radon measures, the integral is at least $(w - 1)/M$. Since $w/M = 1/k = 3/w$ and $k \ge 3$, every shift $0 \le s \le M - w + 1$ satisfies
+\[
+\nu \sum_{a=0}^{\nu-1} b_a b_{a+s}
+\;\ge\; \frac{M + w}{w^2}\cdot \frac{(w - 1)^2}{M}
+\;=\; \Bigl(1 + \frac{1}{k}\Bigr)\Bigl(1 - \frac{1}{3k}\Bigr)^2
+\;=\; 1 + \frac{1}{3k} - \frac{5}{9k^2} + \frac{1}{9k^3} \;>\; 1.
+\]
+To cover the remaining $2w - 1 = 6k - 1$ tail indices $i \in \{M - w + 1, \dots, \nu - 1\}$, set $\delta := \sqrt{(2w - 1)/\nu}$ and define the augmented profile $b'$ of resolution $\nu$ by $b'_L := \delta$, $b'_R := 0$, $b'_t := b_t$ for $0 \le t \le M - w$, and $b'_t := b_t + 1/(\nu \delta)$ for $M - w + 1 \le t < \nu$. Then:
+\begin{itemize}[leftmargin=*,nosep]
+  \item for $0 \le i \le M - w$ and $e \in \{0, 1\}$, we have $s := i + e \le M - w + 1$, so $\CPlus(b', b')(i, e) \ge \nu \sum_{a=0}^{\nu-1} b_a b_{a+s} > 1$;
+  \item for $M - w + 1 \le i < \nu$ and $e \in \{0, 1\}$, $\CPlus(b', b')(i, e) \ge \nu\, b'_L\, b'_i \ge \nu \cdot \delta \cdot \frac{1}{\nu\delta} = 1$.
+\end{itemize}
+Applying Theorem~\ref{thm:reduction} to $b'$ gives
+\[
+c^2 \;\le\; |b'|^2 \;=\; \Bigl(\mu([0,1]) + \delta + \frac{2w - 1}{\nu \delta}\Bigr)^2 \;=\; \Bigl(\mu([0,1]) + 2\sqrt{\frac{6k - 1}{3k(k + 1)}}\Bigr)^2.
+\]
+Letting $k \to \infty$ gives $c^2 \le \mu([0,1])^2$, and taking the infimum over all admissible $\mu$ proves $c^2 \le \Ac$.
+
+\emph{Lower bound ($c^2 \ge \Ac$) and attainment.} For each $N \ge 1$, let $A_N \subseteq \{0, 1, \dots, N\}$ be a minimum-cardinality complete restricted sparse ruler ($|A_N| = M(N)$), and define the discrete Radon measure $\mu_N := N^{-1/2} \sum_{a \in A_N} \delta_{a/N} \in \mathcal{M}_+([0,1])$. Then $\mu_N([0,1]) = M(N)/\sqrt{N} \to c$ as $N \to \infty$ by~\cite{RedeiRenyi1949}. Because $A_N$ is complete, every integer $d \in \{-N, \dots, N\}$ appears at least once in $A_N - A_N$, so for every continuous nonnegative test function $\varphi \in C([-1, 1])$ ($\varphi \ge 0$),
+\[
+\int_{[-1,1]} \varphi(u)\,d(\mu_N * \tilde{\mu}_N)(u)
+\;=\; \frac{1}{N}\sum_{a,a' \in A_N} \varphi\!\Bigl(\frac{a - a'}{N}\Bigr)
+\;\ge\; \frac{1}{N}\sum_{d=-N}^{N} \varphi\!\Bigl(\frac{d}{N}\Bigr)
+\;\xrightarrow{N \to \infty}\; \int_{-1}^{1} \varphi(u)\,du.
+\]
+Since $\sup_N \mu_N([0,1]) < \infty$, Banach--Alaoglu compactness of bounded sets in $\mathcal{M}_+([0,1]) \subseteq C([0,1])^*$ yields a subsequence $\mu_{N_j} \xrightarrow{w^*} \mu \in \mathcal{M}_+([0,1])$. Testing against $1 \in C([0,1])$ gives $\mu([0,1]) = c$. Moreover, $\mu_{N_j} \otimes \mu_{N_j} \xrightarrow{w^*} \mu \otimes \mu$ on $[0,1]^2$, so testing against $(x,y) \mapsto \varphi(x - y) \in C([0,1]^2)$ gives $\int_{[-1,1]} \varphi\,d(\mu * \tilde{\mu}) \ge \int_{-1}^{1} \varphi\,d\lambda$ for every nonnegative $\varphi \in C([-1,1])$. By monotone convergence on open sets (approximating $\mathbf{1}_U$ from below by continuous $0 \le \varphi_n \uparrow \mathbf{1}_U$) and outer regularity of Radon measures, $(\mu * \tilde{\mu})(U) \ge \lambda(U)$ for every Borel $U \subseteq [-1, 1]$. Thus $\mu$ is admissible for $\Ac$, giving $\Ac \le \mu([0,1])^2 = c^2$. Combined with $c^2 \le \Ac$, this proves $c^2 = \Ac$ and shows that $\mu$ attains the infimum.
+\end{proof}
+
+Instantiating Theorem~\ref{thm:reduction} with our exact $\nu = 2000$, $Q = 10^8$ asymmetric single-atom certificate yields our headline numerical records.
+
+\begin{theorem}[Exact Record Upper Bound for Erd\H{o}s Problem \#170]
+\label{thm:exact}
+For every $\varepsilon > 0$ and every $L \in \N$, there exist an integer $N > L$ and a complete restricted sparse ruler $A \subseteq \{0, 1, \dots, N\}$ such that
+\[
+\frac{|A|^2}{N} \;\le\; \frac{24{,}374{,}156{,}320{,}573{,}504}{10{,}000{,}000{,}000{,}000{,}000} + \varepsilon \;=\; 2.4374156320573504 + \varepsilon.
+\]
+Hence $c^2 \le 2.4374156320573504$.
+\end{theorem}
+
+\begin{theorem}[Clean Rational Bound $16|A|^2 \le 39N$]
+\label{thm:39_16}
+For every $L \in \N$, there exist an integer $N > L$ and a complete restricted sparse ruler $A \subseteq \{0, 1, \dots, N\}$ satisfying
+\[
+16\,|A|^2 \;\le\; 39\,N \qquad \Bigl(\text{i.e., } \frac{|A|^2}{N} \;\le\; \frac{39}{16} = 2.4375\Bigr).
+\]
+\end{theorem}
+
+Theorems~\ref{thm:reduction},~\ref{thm:exact}, and~\ref{thm:39_16} are completely formalized and kernel-verified in Lean~4.31.0 / Mathlib (see Section~\ref{sec:lean} for verbatim declarations and axiom audit); Corollary~\ref{cor:continuous} is proved directly from Theorem~\ref{thm:reduction} above (and is not separately formalized in Lean). Every ingredient used in the proof of Theorem~\ref{thm:reduction}---including the simultaneous hyperplane cover lemma, carry-synchronized cyclic folding, and Erd\H{o}s--G\'al patching---is proved in full in Sections~\ref{sec:ruzsa-split}--\ref{sec:tower}, making the entire manuscript self-contained.
+
+\section{The Ruzsa-Split Difference Partition}
+\label{sec:ruzsa-split}
+
+For any prime $p_0 \ge 5$, define the finite abelian group
+\[
+H(p_0) \;:=\; \Z/(p_0 - 1)\Z \times \F_{p_0}, \qquad M \;:=\; |H(p_0)| = p_0(p_0 - 1).
+\]
+Call an element $(a, t) \in H(p_0)$ an \emph{axis element} if $a = 0$ or $t = 0$, and \emph{non-axis} otherwise.
+
+\begin{lemma}[Ruzsa Difference-Set Partition]
+\label{lem:ruzsa-split}
+Let $p_0 \ge 5$ be a prime and let $a_R, b_R \in \N$ satisfy $a_R + b_R = p_0 - 1$. Then there exist disjoint subsets $A, B \subseteq H(p_0)$ with $|A| = a_R$, $|B| = b_R$, and subsets $\mathrm{Axes}, R_{AA}, R_{BA}, R_{AB}, R_{BB} \subseteq H(p_0)$ such that:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item $H(p_0) = \mathrm{Axes} \cup R_{AA} \cup R_{BA} \cup R_{AB} \cup R_{BB}$, with $R_{BA} \cap R_{AB} = \emptyset$;
+  \item $|\mathrm{Axes}| \le 2p_0$, $|R_{AA}| \le a_R^2$, $|R_{BA}| \le a_R b_R$, $|R_{AB}| \le a_R b_R$, and $|R_{BB}| \le b_R^2$;
+  \item every $r \in R_{AA}$ admits $x_1, x_2 \in A$ with $x_1 \neq x_2$ and $x_1 - x_2 = r$;
+  \item every $r \in R_{BA}$ admits $x \in A$, $z \in B$ with $z - x = r$;
+  \item every $r \in R_{AB}$ admits $x \in A$, $z \in B$ with $x - z = r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $\F_{p_0}^\times$ is cyclic of order $p_0 - 1$, pick a primitive root $g \in \F_{p_0}^\times$ and define $\mathrm{pt}(i) := (i \bmod (p_0 - 1),\, g^i) \in H(p_0)$ for $0 \le i < p_0 - 1$. Clearly $\mathrm{pt}$ is injective on $\{0, \dots, p_0 - 2\}$. Let
+\[
+A \;:=\; \{\mathrm{pt}(i) : 0 \le i < a_R\}, \qquad B \;:=\; \{\mathrm{pt}(i) : a_R \le i < p_0 - 1\}.
+\]
+Then $A \cap B = \emptyset$, $|A| = a_R$, and $|B| = b_R$.
+
+We first verify uniqueness of representations for non-axis elements. Suppose $\mathrm{pt}(i_1) - \mathrm{pt}(j_1) = \mathrm{pt}(i_2) - \mathrm{pt}(j_2) = (a, t)$ with $i_1 \neq j_1$. Then $a = i_1 - j_1 \equiv i_2 - j_2 \not\equiv 0 \pmod{p_0 - 1}$. Letting $a_v \in \{1, \dots, p_0 - 2\}$ be the canonical representative of $a$, we have $g^{i_1} = g^{j_1} g^{a_v}$ and $g^{i_2} = g^{j_2} g^{a_v}$ in $\F_{p_0}^\times$. Because $g$ has order $p_0 - 1$ and $0 < a_v < p_0 - 1$, $g^{a_v} - 1 \neq 0$ in $\F_{p_0}$. Comparing second coordinates gives
+\[
+g^{j_1}(g^{a_v} - 1) \;=\; t \;=\; g^{j_2}(g^{a_v} - 1),
+\]
+so $g^{j_1} = g^{j_2}$, hence $j_1 = j_2$ and therefore $i_1 = i_2$.
+
+Conversely, for any non-axis element $(a, t) \in H(p_0)$ ($a \neq 0$, $t \neq 0$), since $g^{a_v} - 1 \neq 0$, the element $t (g^{a_v} - 1)^{-1} \in \F_{p_0}^\times$ equals $g^j$ for a unique $0 \le j < p_0 - 1$. Letting $i := (j + a_v) \bmod (p_0 - 1)$, we have $i \neq j$ and $\mathrm{pt}(i) - \mathrm{pt}(j) = (a, t)$. Thus every non-axis element lies in $R_{AA} \cup R_{BA} \cup R_{AB} \cup R_{BB}$, where we define
+\[
+R_{AA} := \{x_1 - x_2 : x_1, x_2 \in A,\; x_1 \neq x_2\}, \qquad
+R_{BB} := \{z_1 - z_2 : z_1, z_2 \in B,\; z_1 \neq z_2\},
+\]
+\[
+R_{BA} := \{z - x : z \in B,\; x \in A\}, \qquad
+R_{AB} := \{x - z : x \in A,\; z \in B\}
+\]
+(so $(0, 0)$ lies exclusively in $\mathrm{Axes}$). Uniqueness forces all four sets $R_{AA}, R_{BA}, R_{AB}, R_{BB}$ to be pairwise disjoint (in particular $R_{BA} \cap R_{AB} = \emptyset$). Finally, $\mathrm{Axes} := \{(a, t) \in H(p_0) : a = 0 \text{ or } t = 0\}$ has cardinality $p_0 + (p_0 - 1) - 1 < 2p_0$, and the four cardinality bounds follow immediately from $|A| = a_R$ and $|B| = b_R$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=NavyBlue!75, rounded corners=3pt, fill=NavyBlue!6, minimum width=3.2cm, minimum height=1.25cm, align=center, font=\footnotesize},
+  bad/.style={draw=BrickRed!70, rounded corners=3pt, fill=BrickRed!7, minimum width=3.2cm, minimum height=1.25cm, align=center, font=\footnotesize},
+  good/.style={draw=ForestGreen!75, rounded corners=3pt, fill=ForestGreen!7, minimum width=3.4cm, minimum height=1.25cm, align=center, font=\footnotesize},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!70}
+]
+  \node[draw=black!80, rounded corners=4pt, fill=black!4, minimum width=8.4cm, minimum height=0.9cm, align=center, font=\small\bfseries] (top) at (0, 2.2)
+    {Non-axis elements of $H(p_0) = \Z/(p_0-1) \times \F_{p_0}$\\[-1pt]
+    {\normalfont\footnotesize Unique split $R_1 = A \sqcup B$, $\alpha = a_R/\sqrt{M} \approx 1-\lambda$, $\gamma = b_R/\sqrt{M} \approx \lambda$}};
+
+  \node[box] (raa) at (-5.45, 0)
+    {\textbf{$R_{AA} \subseteq A - A$}\\
+     fraction $\alpha^2$\\
+     {\scriptsize $P_{s_1} \oplus P_{s_2} = W$}\\
+     {\scriptsize inherits old $S$}};
+
+  \node[good] (rba) at (-1.85, 0)
+    {\textbf{$R_{BA} \subseteq B - A$}\\
+     fraction $\alpha\gamma$\\
+     {\scriptsize \textbf{Forward:} $y - s = +D$}\\
+     {\scriptsize $s_1 < y_1$, $R_y \oplus P_s$}};
+
+  \node[good] (rab) at (1.85, 0)
+    {\textbf{$R_{AB} \subseteq A - B$}\\
+     fraction $\alpha\gamma$\\
+     {\scriptsize \textbf{Backward:} $s - y = +D$}\\
+     {\scriptsize $y_1 < s_1$, $P_s \oplus R_y$}};
+
+  \node[bad] (rbb) at (5.45, 0)
+    {\textbf{$R_{BB} \subseteq B - B$}\\
+     fraction $\gamma^2 \approx \lambda^2$\\
+     {\scriptsize discarded to $E'$}\\
+     {\scriptsize sums to $O(\lambda)$}};
+
+  \draw[arr] (top.south) -- (0, 1.25) -| (raa.north);
+  \draw[arr] (top.south) -- (0, 1.25) -| (rba.north);
+  \draw[arr] (top.south) -- (0, 1.25) -| (rab.north);
+  \draw[arr] (top.south) -- (0, 1.25) -| (rbb.north);
+\end{tikzpicture}
+\caption{Architecture of a single Ruzsa-split step. Every positive target $D = (d, g)$ ($d \ge 1$) assigns forward edges ($s_1 < y_1$) strictly to $R_{BA}$ and backward edges ($y_1 < s_1$) strictly to $R_{AB}$, eliminating all $r_S(2D)$, $J_D$, and $2$-torsion collisions. The uncovered $R_{BB}$ fraction $\gamma^2 \approx \lambda^2$ telescopes to $\gamma^2/(1-\alpha^2) < \gamma \approx \lambda \to 0$.}
+\label{fig:ruzsa-split}
+\end{figure}
+
+\section{Deterministic Domination and the Single Ruzsa-Split Step}
+\label{sec:split-step}
+
+For a finite abelian group $G$ and a labeled mark set $S \subseteq \{0, \dots, n-1\} \times G$, write $S_j := \{g \in G : (j, g) \in S\}$ for the height-$j$ fibre of $S$. A target $(d, g) \in \{0, \dots, n-1\} \times G$ is \emph{measured} by $S$ (written $\mathrm{IsMeasured}(S, d, g)$) if there exist $(x_1, g_1), (x_2, g_2) \in S$ with $x_2 + d = x_1$ and $g_1 - g_2 = g$.
+
+\begin{definition}[Deterministic Profile Domination]
+\label{def:dominates}
+Let $\nu \ge 2$, $1 \le \ell \le m$, $n := \nu m$, and $U := \sqrt{n|G|}$. We say that $S \subseteq [n] \times G$ \emph{dominates} a profile $\beta = (\beta_0, \dots, \beta_{\nu-1}; \beta_L, \beta_R)$ at scale $(m, \ell, U)$---written $\mathrm{Dominates}(S, \beta, m, \ell, U)$---if:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item (Bin floor) for every $0 \le a < \nu$ and every $j \in [am, (a+1)m)$, $|S_j| \ge \beta_a U / m$;
+  \item (Left atom excess) $\sum_{j=0}^{\ell - 1} \bigl(|S_j| - \beta_0 U / m\bigr) \ge \beta_L U$;
+  \item (Right atom excess) $\sum_{j=n - \ell}^{n - 1} \bigl(|S_j| - \beta_{\nu - 1} U / m\bigr) \ge \beta_R U$.
+\end{enumerate}
+\end{definition}
+
+Call a distance $d \in [n]$ \emph{regular} (for $(\nu, m, \ell)$) if $1 \le d \le n - \ell$ and $d \bmod m < m - \ell$. Counting the non-regular values ($d = 0$, $n - \ell < d < n$, and $\ell$ residues in each of the $\nu$ blocks of length $m$) gives at most $1 + \ell + \nu\ell \le 2\nu\ell$ non-regular heights (for $\nu \ge 2, \ell \ge 1$), a fraction at most $2\ell / m$.
+
+\subsection{Exact Forward and Backward Mean Lower Bounds}
+
+Given a partner profile $\omega$ and prime $q$, define the real partner target fibre size at height $j \in [n]$ by
+\[
+\tau(j) \;:=\; \omega_{\lfloor j/m \rfloor}\,\frac{U q}{m}
+  \;+\; \mathbf{1}_{j < \ell}\,\omega_L\,\frac{U q}{\ell}
+  \;+\; \mathbf{1}_{j \ge n - \ell}\,\omega_R\,\frac{U q}{\ell},
+\qquad \kappa(j) \;:=\; \lceil \tau(j) \rceil.
+\]
+Summing $\tau(j)$ over $j \in [n]$ yields $\sum_{j=0}^{n-1} \tau(j) = |\omega|\,U q$, so $\sum_{j=0}^{n-1} \kappa(j) \le |\omega|\,U q + n$. Moreover, since $\ell \le m$, $\tau(j) \le |\omega|\,U q / \ell$ for all $j$, so $\kappa(j) \le |G|$ holds whenever $|\omega|\,U q / \ell + 1 \le |G|$.
+
+For each target $D = (d, g)$ and height $y \in [n]$, define the shifted target fibres
+\[
+T_+(D, y) \;:=\; \mathbf{1}_{d \le y}\,(S_{y - d} + g), \qquad
+T_-(D, y) \;:=\; \mathbf{1}_{y + d < n}\,(S_{y + d} - g).
+\]
+
+\begin{lemma}[Exact Directional Mean Lower Bounds]
+\label{lem:means}
+Suppose $\mathrm{Dominates}(S, \beta, m, \ell, U)$ holds, $\varepsilon > 0$, and $\CPlus(\beta, \omega)(i, e) \ge 1 + \varepsilon$ (resp.\ $\CMinus(\beta, \omega)(i, e) \ge 1 + \varepsilon$) for all $0 \le i < \nu$ and $e \in \{0, 1\}$. Then for every regular distance $d \in [n]$ and every $g \in G$,
+\[
+\sum_{y=0}^{n-1} \frac{\kappa(y)}{|G|}\,|T_+(D, y)| \;\ge\; (1 + \varepsilon) q
+\qquad\text{and}\qquad
+\sum_{y=0}^{n-1} \frac{\kappa(y)}{|G|}\,|T_-(D, y)| \;\ge\; (1 + \varepsilon) q.
+\]
+\end{lemma}
+
+\begin{proof}
+Write $d = i m + r$ with $0 \le i < \nu$ and $0 \le r < m - \ell$, and note $U^2 = \nu m |G|$. For the forward sum, substituting $\kappa(y) \ge \tau(y)$ and reindexing $s = y - d \in [0, n - d)$ gives
+\[
+\sum_{y=0}^{n-1} \frac{\kappa(y)}{|G|}|T_+(D, y)|
+\;\ge\; \frac{1}{|G|} \sum_{s=0}^{n - d - 1} \Bigl(\omega_{\lfloor(s+d)/m\rfloor}\frac{U q}{m} + \mathbf{1}_{s+d \ge n-\ell}\,\omega_R \frac{U q}{\ell}\Bigr) |S_s|.
+\]
+We bound the two contributions separately:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Right atom of $\omega$:} For $s \in [n - \ell - d,\, n - d)$ (an interval of length $\ell$ since $d \le n - \ell$), $r < m - \ell$ implies $(\nu - 1 - i)m < n - \ell - d \le s < (\nu - i)m$, so every such $s$ lies in bin $\nu - 1 - i$. By Definition~\ref{def:dominates}(i), $|S_s| \ge \beta_{\nu - 1 - i} U / m$, giving at least $\frac{1}{|G|}\cdot \ell \cdot \frac{\omega_R U q}{\ell} \cdot \frac{\beta_{\nu - 1 - i} U}{m} = (\nu\,\omega_R \beta_{\nu - 1 - i})\,q$.
+  \item \emph{Left atom of $\beta$ and bulk:} For $s < \ell$, write $|S_s| = \beta_0 U / m + (|S_s| - \beta_0 U / m)$; since $s + r < \ell + (m - \ell) = m$, we have $\lfloor(s + d)/m\rfloor = i$, so the excess sum contributes at least $\frac{1}{|G|} \frac{\omega_i U q}{m} (\beta_L U) = (\nu\,\beta_L \omega_i)\,q$ by Definition~\ref{def:dominates}(ii). For the remaining floor terms $\beta_{\lfloor s/m \rfloor} U / m$, splitting each bin $s = a m + u$ ($0 \le u < m$) into $u < m - r$ (where $\lfloor(s+d)/m\rfloor = a + i$) and $m - r \le u < m$ (where $\lfloor(s+d)/m\rfloor = a + i + 1$) yields the exact identity
+  \[
+  \frac{1}{|G|}\sum_{s=0}^{n-d-1} \omega_{\lfloor(s+d)/m\rfloor}\frac{U q}{m}\,\beta_{\lfloor s/m \rfloor}\frac{U}{m}
+  \;=\; q\Bigl(\frac{m-r}{m}\,\nu\!\sum_{a=0}^{\nu-1} \beta_a \omega_{a+i} + \frac{r}{m}\,\nu\!\sum_{a=0}^{\nu-1} \beta_a \omega_{a+i+1}\Bigr).
+  \]
+\end{itemize}
+Adding all three terms gives the exact convex combination
+\[
+q\Bigl(\frac{m-r}{m}\,\CPlus(\beta, \omega)(i, 0) + \frac{r}{m}\,\CPlus(\beta, \omega)(i, 1)\Bigr) \;\ge\; (1 + \varepsilon) q.
+\]
+The backward bound is completely symmetric: reindexing directly in $y \in [0, n - d)$ uses $\omega_L$ on $y < \ell$ (where $\lfloor(y+d)/m\rfloor = i$), the right-atom excess of $S$ on $y \in [n - \ell - d, n - d)$ (where $\lfloor y/m \rfloor = \nu - 1 - i$), and the identical bulk bin-splitting identity to yield $q\bigl(\frac{m-r}{m}\CMinus(\beta,\omega)(i,0) + \frac{r}{m}\CMinus(\beta,\omega)(i,1)\bigr) \ge (1+\varepsilon)q$.
+\end{proof}
+
+\subsection{Finite-Sum Hypergeometric Concentration and Hyperplane Covers}
+
+To keep the formal proof completely elementary (without measure theory), we prove hypergeometric concentration directly via exact finite sums over the product space $\Omega := \prod_{j=0}^{n-1} \binom{G}{\kappa(j)}$.
+
+\begin{lemma}[Product-Space Hypergeometric Chebyshev Bound]
+\label{lem:hypergeom}
+Let $0 \le \kappa(j) \le |G|$ for each $j \in [n]$, let $T_j \subseteq G$ be arbitrary subsets, and let $Z(Y) := \sum_{j=0}^{n-1} |Y_j \cap T_j|$ for $Y \in \Omega = \prod_{j=0}^{n-1} \binom{G}{\kappa(j)}$. If $\mu := \sum_{j=0}^{n-1} \frac{\kappa(j)}{|G|} |T_j| \ge (1 + \varepsilon) q$ with $0 < \varepsilon \le 1$ and $q > 0$, then
+\[
+\frac{|\{Y \in \Omega : Z(Y) \le q\}|}{|\Omega|} \;\le\; \frac{4}{\varepsilon^2 q}.
+\]
+\end{lemma}
+
+\begin{proof}
+For a single coordinate $A \in \binom{G}{k}$, double-counting yields $\mathbb{E}[|A \cap T|] = \frac{k}{|G|}|T| =: \mu_j$. If $|G| \le 1$, then $k \in \{0, 1\}$ forces $|A \cap T|$ to be constant on $\binom{G}{k}$, so $\mathrm{Var}(|A \cap T|) = 0 \le \mu_j$. If $|G| \ge 2$, then
+\[
+\mathbb{E}[|A \cap T|(|A \cap T| - 1)] \;=\; \frac{k(k - 1)}{|G|(|G| - 1)}\,|T|(|T| - 1) \;\le\; \Bigl(\frac{k}{|G|}|T|\Bigr)^2 \;=\; \mu_j^2,
+\]
+because $k(k-1)/(|G|(|G|-1)) \le (k/|G|)^2$ for $0 \le k \le |G|$ (negative covariance of sampling without replacement); hence $\mathrm{Var}(|A \cap T|) \le \mu_j$ in all cases. By factorization over the finite product $\Omega$, cross-terms of distinct centered coordinates sum to zero, so $\mathbb{E}[Z] = \mu$ and $\mathrm{Var}(Z) = \sum_j \mathrm{Var}(|Y_j \cap T_j|) \le \mu$. Whenever $Z(Y) \le q$ and $\mu \ge (1 + \varepsilon)q$ with $\varepsilon \le 1$, we have $\mu - Z(Y) \ge \mu - q \ge \frac{\varepsilon}{1+\varepsilon}\mu \ge \frac{\varepsilon}{2}\mu$, so $(\mu - Z(Y))^2 \ge \frac{\varepsilon^2}{4}\mu^2$. Markov's inequality over $\Omega$ yields
+\[
+\frac{|\{Y \in \Omega : Z(Y) \le q\}|}{|\Omega|} \;\le\; \frac{\mathrm{Var}(Z)}{(\varepsilon^2/4)\mu^2} \;\le\; \frac{4}{\varepsilon^2 \mu} \;\le\; \frac{4}{\varepsilon^2 q}. \qedhere
+\]
+\end{proof}
+
+We combine Lemma~\ref{lem:hypergeom} with the simultaneous hyperplane cover lemma over $\F_q$ (first used in~\cite{Anon2026} and formalized in~\cite{Eriksson2026}), for which we provide a complete, self-contained dual-annihilator proof requiring no size restriction on $|B|$ or $|Y|$:
+
+\begin{lemma}[Simultaneous Hyperplane Cover over $\F_q$]
+\label{lem:hyperplane}
+Let $q$ be a prime, let $B, Y, D$ be finite sets with $D \neq \emptyset$, and let $\{M_d\}_{d \in D}$ be pairwise edge-disjoint matchings $M_d \subseteq B \times Y$, each of cardinality $q + 1$. Then there exist an integer $h \ge 1$ and $\F_q$-subspaces $P_b \le \F_q^{2h}$ ($\dim P_b = h$, $b \in B$) and $R_y \le \F_q^{2h}$ ($\dim R_y = h - 1$, $y \in Y$) such that:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item $P_b + P_{b'} = \F_q^{2h}$ for all $b \neq b'$ in $B$;
+  \item for every $d \in D$ and every $v \in \F_q^{2h}$, there exists $(b, y) \in M_d$ such that $v \in P_b + R_y$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Set $F := \F_q$, choose the extension degree $r := \max(2,\, |B| + q + 3)$, and let $E := \F_{q^r}$ be the degree-$r$ finite field extension of $F$. Since $q^r > r \ge |B| + q + 3 > q$, we have $|E| > |B| + q + 2$ and there exists $\theta \in E \setminus F$. Define $q + 1$ nonzero pairs $(w_o, z_o) \in E^2$ indexed by $o \in \{\infty\} \cup F$:
+\[
+(w_\infty, z_\infty) := (1, 0), \qquad (w_t, z_t) := (\theta + t,\, 1) \quad (t \in F).
+\]
+Because $\theta \notin F$, $w_o \neq 0$ for all $o$, and the $q + 1$ slopes $\mu_o := z_o / w_o \in E$ ($0$ and $(\theta + t)^{-1}$) are pairwise distinct. Since $|E| > |B| + q + 2$, pick a reserved slope $\lambda_{\mathrm{res}} \in E \setminus \{\mu_o : o \in \{\infty\} \cup F\}$. For each $d \in D$, fix a bijection $e_d : M_d \xrightarrow{\sim} \{\infty\} \cup F$. Because $|E \setminus (\{\lambda_{\mathrm{res}}\} \cup \{\mu_o\})| = |E| - (q + 2) > |B|$ and $M_d$ is a matching, we can define an injective slope map $\lambda_d : B \to E \setminus \{\lambda_{\mathrm{res}}\}$ satisfying $\lambda_d(b) = \mu_{e_d(b,y)}$ whenever $(b, y) \in M_d$.
+
+Define the finite-dimensional $F$-vector spaces
+\[
+U := E \times E^B, \qquad X := U^D, \qquad W := X \times X, \qquad V := W^* = \operatorname{Hom}_F(W, F).
+\]
+Writing $h := \dim_F(X) = |D|(|B| + 1)r \ge 1$ (since $D \neq \emptyset$), we have $\dim_F(W) = \dim_F(V) = 2h$, so $V \cong \F_q^{2h}$. Note that $h$ grows with $|B|$ and $|D|$, so no size constraint on $|B|$ or $|Y|$ is needed.
+
+For each $b \in B$, define the injective $F$-linear map $g_b : X \to W$ by
+\[
+g_b(x) := \bigl(x,\; (\lambda_d(b) \cdot x_d)_{d \in D}\bigr),
+\]
+where $\lambda_d(b) \in E$ acts by componentwise $E$-multiplication on $x_d = (x_{d,*}, (x_{d,i})_{i \in B}) \in U$. Let $D_b := \operatorname{im}(g_b) \le W$ ($\dim_F D_b = h$). For $b \neq b'$, $\lambda_d(b) \neq \lambda_d(b')$ in every block $d$, forcing $D_b \cap D_{b'} = \{0\}$. Setting $P_b := D_b^\perp \le V$ gives $\dim_F P_b = 2h - h = h$ and $P_b + P_{b'} = (D_b \cap D_{b'})^\perp = \{0\}^\perp = V$, proving~(i).
+
+Next, for each $y \in Y$ and $d \in D$, define an $F$-linear operator $T_{y,d} : U \to U$ and a nonzero vector $u_{y,d} \in U$ as follows:
+\begin{itemize}[leftmargin=*,nosep]
+  \item If $y$ is matched to a (unique) $b = b(y,d) \in B$ in $M_d$, put $(w, z_0) := (w_{e_d(b,y)}, z_{e_d(b,y)})$, pick an $F$-linear functional $f : E \to F$ with $f(w) = 1$ (possible since $w \neq 0$), set $u_{y,d} := (0,\, w\mathbf{e}_b) \in E \times E^B$ (where $\mathbf{e}_b$ is the $b$-th standard basis vector), and define $T_{y,d}(x_*, (x_i)_{i \in B}) := (x'_*, (x'_i)_{i \in B})$ by
+  \[
+  x'_* := \lambda_d(b) x_* + \sum_{i \in B} (x_i - x_*), \qquad
+  x'_i := \lambda_d(i) x_i + \begin{cases} x_* - f(x_*)\,w & \text{if } i = b, \\ (\lambda_d(b) - \lambda_d(i))\,x_* & \text{if } i \neq b. \end{cases}
+  \]
+  \item If $y$ is unmatched in $M_d$, set $T_{y,d}(u) := \lambda_{\mathrm{res}}\,u$ and $u_{y,d} := (1, 0) \neq 0$.
+\end{itemize}
+Define $g'_y : X \times F \to W$ by $g'_y(x, c) := \bigl(x,\; (T_{y,d}(x_d) + c\,u_{y,d})_{d \in D}\bigr)$. Since $D \neq \emptyset$ and $u_{y,d} \neq 0$ for every $d \in D$, $g'_y$ is injective; hence $D'_y := \operatorname{im}(g'_y) \le W$ has $\dim_F D'_y = h + 1$, and $R_y := (D'_y)^\perp \le V$ has $\dim_F R_y = 2h - (h + 1) = h - 1$.
+
+For any $d \in D$ and $w, z \in E$, let $\mathrm{const}_d(w, z) \in W$ be the vector supported purely in block $d$ whose first $X$-component has every entry equal to $w$ and whose second $X$-component has every entry equal to $z$. We claim that for every $d \in D$ and every $(b, y) \in M_d$ with $(w, z_0) := (w_{e_d(b,y)}, z_{e_d(b,y)})$,
+\[
+D_b \cap D'_y \;\subseteq\; F \cdot \mathrm{const}_d(w, z_0).
+\]
+Indeed, let $(x, z) \in D_b \cap D'_y$; then there exists $c \in F$ such that $T_{y,d'}(x_{d'}) + c\,u_{y,d'} = \lambda_{d'}(b)\,x_{d'}$ for every $d' \in D$.
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Block $d' = d$:} Here $b(y, d) = b$ and $\lambda_d(b) w = z_0$. Coordinate $b$ of $T_{y,d}(x_d) + c\,u_{y,d} = \lambda_d(b) x_d$ simplifies to $x_{d,*} - f(x_{d,*}) w + c w = 0$. Applying $f$ (using $f(w) = 1$) forces $c = 0$, whence $x_{d,*} = \alpha w$ with $\alpha := f(x_{d,*}) \in F$. For every $i \neq b$, coordinate $i$ gives $(\lambda_d(b) - \lambda_d(i))(x_{d,*} - x_{d,i}) = 0$, so $x_{d,i} = x_{d,*}$ by injectivity of $\lambda_d$. The central coordinate then reduces to $\sum_{i \in B}(x_{d,i} - x_{d,*}) = x_{d,b} - x_{d,*} = 0$, so $x_{d,b} = x_{d,*}$. Thus every entry of $x_d$ is $\alpha w$, and every entry of $\lambda_d(b) x_d$ is $\alpha \lambda_d(b) w = \alpha z_0$.
+  \item \emph{Blocks $d' \neq d$ (now with $c = 0$):} If $y$ is unmatched in $M_{d'}$, then $(\lambda_{\mathrm{res}} - \lambda_{d'}(b)) x_{d'} = 0$ implies $x_{d'} = 0$ since $\lambda_{d'}(b) \neq \lambda_{\mathrm{res}}$. If $y$ is matched to $b' \in B$ in $M_{d'}$, then pairwise edge-disjointness of $M_d$ and $M_{d'}$ forces $b' \neq b$; coordinate $b$ gives $(\lambda_{d'}(b') - \lambda_{d'}(b)) x_{d',*} = 0 \implies x_{d',*} = 0$; each coordinate $i \neq b$ then gives $(\lambda_{d'}(i) - \lambda_{d'}(b)) x_{d',i} = 0 \implies x_{d',i} = 0$; and the central coordinate gives $x_{d',b} = 0$. Thus $x_{d'} = 0$ for all $d' \neq d$.
+\end{enumerate}
+Hence $(x, z) = \alpha \cdot \mathrm{const}_d(w, z_0)$, establishing the claim.
+
+Finally, to prove~(ii), fix $d \in D$ and $\phi \in V = W^*$. Define the $F$-linear map $L_d : F^2 \to W$ by $L_d(u, v) := \mathrm{const}_d(u + \theta v,\, v)$. Because $\dim_F(F^2) = 2 > 1 = \dim_F(F)$, the composite $\phi \circ L_d : F^2 \to F$ has a nonzero kernel vector $(u, v) \neq (0, 0)$. If $v = 0$, then $u \neq 0$ and $L_d(u, 0) = u \cdot \mathrm{const}_d(w_\infty, z_\infty)$, so $\phi(\mathrm{const}_d(w_\infty, z_\infty)) = 0$. If $v \neq 0$, then $L_d(u, v) = v \cdot \mathrm{const}_d(\theta + uv^{-1}, 1) = v \cdot \mathrm{const}_d(w_t, z_t)$ with $t := u v^{-1} \in F$, so $\phi(\mathrm{const}_d(w_t, z_t)) = 0$. In either case, letting $(b, y) := e_d^{-1}(o) \in M_d$ for that index $o \in \{\infty\} \cup F$, we see that $\phi$ annihilates $F \cdot \mathrm{const}_d(w_o, z_o) \supseteq D_b \cap D'_y$, whence $\phi \in (D_b \cap D'_y)^\perp = D_b^\perp + (D'_y)^\perp = P_b + R_y$.
+\end{proof}
+
+\subsection{The Single Ruzsa-Split Inductive Step}
+
+\begin{theorem}[Ruzsa-Split Inductive Step]
+\label{thm:split-step}
+Let $G$ be a finite abelian group, $\nu \ge 2$, $1 \le \ell$, $2\ell \le m$, $n := \nu m$, and $U := \sqrt{n|G|}$. Suppose $S, E \subseteq [n] \times G$ satisfy $\mathrm{IsMeasured}(S, d, g)$ for all $(d, g) \in ([n] \times G) \setminus E$, and $\mathrm{Dominates}(S, \beta, m, \ell, U)$. Let $p_0 \ge 5$ be a prime, let $a_R, b_R \in \N$ satisfy $a_R + b_R = p_0 - 1$, $M := p_0(p_0 - 1)$, $\alpha := a_R / \sqrt{M}$, $\gamma := b_R / \sqrt{M}$, let $q$ be a prime, and let $0 < \varepsilon \le 1$. Suppose a partner profile $\omega$ satisfies:
+\begin{enumerate}[label=(\alph*),nosep]
+  \item $\CPlus(\beta, \omega)(i, e) \ge 1 + \varepsilon$ and $\CMinus(\beta, \omega)(i, e) \ge 1 + \varepsilon$ for all $0 \le i < \nu$, $e \in \{0, 1\}$;
+  \item $|\omega|\,U q / \ell + 1 \le |G|$;
+  \item $2\ell/m + 8/(\varepsilon^2 q) < 1$.
+\end{enumerate}
+Then there exist $h \ge 1$ and subsets $S', E' \subseteq [n] \times G'$, where $G' := G \times H(p_0) \times \F_q^{2h}$ and $U' := \sqrt{n|G'|}$, such that:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item every $(d, g') \in ([n] \times G') \setminus E'$ satisfies $\mathrm{IsMeasured}(S', d, g')$;
+  \item $\mathrm{Dominates}(S',\, \alpha \beta + \gamma \omega,\, m, \ell, U')$;
+  \item $\dfrac{|S'|}{U'} \;\le\; \alpha\,\dfrac{|S|}{U} + \gamma\Bigl(|\omega| + \dfrac{n}{U q}\Bigr)$;
+  \item $\dfrac{|E'|}{n|G'|} \;\le\; \alpha^2\,\dfrac{|E|}{n|G|} + \gamma^2 + \dfrac{2}{p_0 - 1} + \dfrac{1}{n} + 2\alpha\gamma\Bigl(\dfrac{2\ell}{m} + \dfrac{8}{\varepsilon^2 q}\Bigr)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Apply Lemma~\ref{lem:ruzsa-split} to obtain the Ruzsa partition $A \sqcup B \subseteq H(p_0)$ with $|A| = a_R$ and $|B| = b_R$. By (b), $\kappa(j) \le |G|$ for all $j \in [n]$. For each regular target $D = (d, g)$, Lemmas~\ref{lem:means} and~\ref{lem:hypergeom} give that a uniformly random $Y \in \Omega = \prod_j \binom{G}{\kappa(j)}$ fails $\sum_y |Y_y \cap T_+(D,y)| \ge q+1$ or $\sum_y |Y_y \cap T_-(D,y)| \ge q+1$ with probability at most $4/(\varepsilon^2 q) + 4/(\varepsilon^2 q) = 8/(\varepsilon^2 q)$. Averaging over $Y \in \Omega$ yields a deterministic sample $Y^0 \in \Omega$ whose failed regular set $E_{\mathrm{fail}}$ has size at most $\frac{8}{\varepsilon^2 q}\,n|G|$. Letting $D_{\mathrm{good}}$ be the remaining regular targets, assumption (c) ensures $D_{\mathrm{good}} \neq \emptyset$.
+
+Form the bipartite graph between $S$ and $Y_{\mathrm{set}} := \{(j, g) : g \in Y^0_j\}$. For each index $(D, \mathrm{dir}) \in D_{\mathrm{good}} \times \{+,-\}$, trim the set of forward edges $\{(s, y) : y - s = D\}$ (for $\mathrm{dir} = +$) or backward edges $\{(s, y) : s - y = D\}$ (for $\mathrm{dir} = -$) to a subset $M_{(D,\mathrm{dir})}$ of exact size $q + 1$. Each $M_{(D,\mathrm{dir})}$ is clearly a matching (fixing $D$ and one endpoint uniquely determines the other). Crucially, the matchings are \emph{pairwise edge-disjoint across all} $(D, \mathrm{dir})$: every $D = (d, g) \in D_{\mathrm{good}}$ has $d \ge 1$, so $(s, y) \in M_{(D, +)}$ implies $s_1 < y_1$, whereas $(s, y) \in M_{(D, -)}$ implies $y_1 < s_1$. Thus $(s, y)$ determines $\mathrm{dir}$ by comparing $s_1$ with $y_1$, and then uniquely determines $D$.
+
+Applying Lemma~\ref{lem:hyperplane} gives $h \ge 1$, $P_s \le W := \F_q^{2h}$ ($\dim h$, $|P_s| = q^h$), and $R_y \le W$ ($\dim h-1$, $|R_y| = q^{h-1}$). Define
+\begin{align*}
+S_{\mathrm{old}} &\;:=\; \{(s_1, (s_2, x, v)) : s \in S,\; x \in A,\; v \in P_s\}, \\
+S_{\mathrm{new}} &\;:=\; \{(y_1, (y_2, z, v)) : y \in Y_{\mathrm{set}},\; z \in B,\; v \in R_y\},
+\end{align*}
+and $S' := S_{\mathrm{old}} \cup S_{\mathrm{new}}$. Since $A \cap B = \emptyset$, $S_{\mathrm{old}}$ and $S_{\mathrm{new}}$ are disjoint, so every height fibre has exact cardinality
+\[
+|S'_j| \;=\; |S_j|\,a_R\,q^h + \kappa(j)\,b_R\,q^{h-1}.
+\]
+Since $U' = U \sqrt{M} q^h$, we have $\alpha U' = U a_R q^h$ and $\gamma U' = (U q) b_R q^{h-1}$. Combining these identities with $\mathrm{Dominates}(S, \beta, m, \ell, U)$ and $\kappa(j) \ge \tau(j)$ directly verifies all three conditions of $\mathrm{Dominates}(S', \alpha\beta + \gamma\omega, m, \ell, U')$ (clause~(ii)): for every $j \in [am, (a+1)m)$, $|S'_j| \ge (\beta_a U / m) a_R q^h + (\omega_a U q / m) b_R q^{h-1} = (\alpha \beta_a + \gamma \omega_a) U' / m$; and on the left (resp.\ right) window of length $\ell$ (note $\ell < m$ since $2\ell \le m$, so the two windows lie in bins $0$ and $\nu - 1$ respectively), subtracting $(\alpha\beta_0 + \gamma\omega_0) U'/m$ from $|S'_j|$ leaves at least $(|S_j| - \beta_0 U/m) a_R q^h + (\omega_L U q / \ell) b_R q^{h-1}$, which sums over $0 \le j < \ell$ to at least $(\alpha \beta_L + \gamma \omega_L) U'$ (and identically on $[n - \ell, n)$ for the right atom). Summing $|S'_j|$ over $j \in [n]$ using $\sum_j \kappa(j) \le |\omega|Uq + n$ yields clause~(iii).
+
+Finally, define $E' := E_{\mathrm{axes}} \cup E_{\mathrm{zero}} \cup E_{BB} \cup E_{AA} \cup E_{\mathrm{cross}}$ where:
+\begin{itemize}[leftmargin=*,nosep]
+  \item $E_{\mathrm{axes}} := \{d < n,\; r \in \mathrm{Axes}\}$ (fraction $\le 2p_0 / M = 2/(p_0 - 1)$);
+  \item $E_{\mathrm{zero}} := \{d = 0\}$ (fraction $1/n$);
+  \item $E_{BB} := \{d < n,\; r \in R_{BB}\}$ (fraction $\le b_R^2 / M = \gamma^2$);
+  \item $E_{AA} := \{(d, g) \in E,\; r \in R_{AA}\}$ (fraction $\le \alpha^2 |E| / (n|G|)$);
+  \item $E_{\mathrm{cross}} := \{(d, g) \in (\mathrm{NonReg} \times G) \cup E_{\mathrm{fail}},\; r \in R_{BA} \cup R_{AB}\}$ (fraction $\le 2\alpha\gamma(2\ell/m + 8/(\varepsilon^2 q))$).
+\end{itemize}
+This yields the union bound~(iv). For any $(d, (g, r, v)) \notin E'$ with $d < n$, we have $d \ge 1$ and $r \in R_{AA} \cup R_{BA} \cup R_{AB}$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item If $r \in R_{AA}$, then $(d, g) \notin E$ yields $s_1, s_2 \in S$ with $s_1 - s_2 = (d, g)$; since $d \ge 1$, $s_1 \neq s_2$, so $P_{s_1} + P_{s_2} = W$ writes $v = v_1 - (-v_2)$ with $v_1 \in P_{s_1}, -v_2 \in P_{s_2}$, and Lemma~\ref{lem:ruzsa-split}(iii) gives $x_1 - x_2 = r$ with $x_1, x_2 \in A$, measuring $(d, (g, r, v))$ in $S_{\mathrm{old}} - S_{\mathrm{old}}$.
+  \item If $r \in R_{BA}$, then $D = (d, g) \in D_{\mathrm{good}}$ and $z - x = r$ for some $x \in A, z \in B$. Lemma~\ref{lem:hyperplane}(ii) on $((D, +), -v)$ gives $(s, y) \in M_{(D,+)}$ and $v_p \in P_s, v_r \in R_y$ with $v_p + v_r = -v$, so $(-v_r) - v_p = v$, measuring $(d, (g, r, v))$ in $S_{\mathrm{new}} - S_{\mathrm{old}}$.
+  \item If $r \in R_{AB}$, then $D = (d, g) \in D_{\mathrm{good}}$ and $x - z = r$ for some $x \in A, z \in B$. Lemma~\ref{lem:hyperplane}(ii) on $((D, -), v)$ gives $(s, y) \in M_{(D,-)}$ and $v_p \in P_s, v_r \in R_y$ with $v_p + v_r = v$, so $v_p - (-v_r) = v$, measuring $(d, (g, r, v))$ in $S_{\mathrm{old}} - S_{\mathrm{new}}$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Universal Seed, Tower Iteration, Folding, and Proof of Theorem~\ref{thm:reduction}}
+\label{sec:tower}
+
+\subsection{Universal Double-Fibre Parabola Seed}
+
+\begin{lemma}[Double-Fibre Parabola Seed]
+\label{lem:seed}
+For every $\nu \ge 2$, every prime $P \ge \max(5, 2\nu)$, and every $1 \le \ell \le m := \lfloor(3P + \nu - 1)/\nu\rfloor$ with $n := \nu m$ and $U_0 := \sqrt{n P}$, the set
+\[
+S_0 \;:=\; (\{0\} \times \Z/P\Z) \;\cup\; (\{n - 1\} \times \Z/P\Z) \;\cup\; \{(j,\, j^2 \bmod P) : P \le j < n\} \;\subseteq\; [n] \times \Z/P\Z
+\]
+satisfies:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item every $(d, g) \in [n] \times \Z/P\Z$ with $P \nmid d$ satisfies $\mathrm{IsMeasured}(S_0, d, g)$;
+  \item $|S_0| \le 3 U_0$;
+  \item $\mathrm{Dominates}(S_0, \beta_0, m, \ell, U_0)$, where $\beta_0$ is the seed profile with zero bin masses and equal endpoint atoms $(\beta_0)_L = (\beta_0)_R = 1/3$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For $1 \le d < n$ with $P \nmid d$, consider $d \le P$: since $n \ge 3P$, for every $g \in \Z/P\Z$ the equation $(x + d)^2 - x^2 = 2dx + d^2 \equiv g \pmod{P}$ has a unique solution $x \in \{P, \dots, 2P - 1\}$ (as $2d \in (\Z/P\Z)^\times$), and $x + d < 3P \le n$, measuring $(d, g)$ on the parabola branch. If $P < d < n$, then $d \in [P, n)$ and $(d, d^2 \bmod P) \in S_0$, while $(0, d^2 - g) \in \{0\} \times \Z/P\Z \subseteq S_0$, measuring $(d, g)$ directly. Moreover, $|S_0| \le P + P + (n - P) = n + P$; since $3P \le n = \nu\lfloor(3P + \nu - 1)/\nu\rfloor \le 3P + \nu - 1 < 4P$ (as $P \ge 2\nu > \nu - 1$), $(n + P)^2 \le (5P)^2 = 25 P^2 \le 27 P^2 \le 9 n P = (3 U_0)^2$. Finally, $|(S_0)_0| = P$ and $|(S_0)_{n-1}| = P$, while $U_0 = \sqrt{nP} \le 2P < 3P$, so $P \ge \frac{1}{3} U_0$ at both $j = 0 \in [0, \ell)$ and $j = n - 1 \in [n - \ell, n)$.
+\end{proof}
+
+\subsection{Carry-Synchronized Cyclic Folding and Erd\H{o}s--G\'al Patching}
+\label{sec:folding-patching}
+
+To make the manuscript completely self-contained---matching our Lean~4 modules \texttt{CarryFolding}, \texttt{FoldingAndPatching}, \texttt{Patching}, and \texttt{Tower}---we give complete proofs of the three folding and patching lemmas used to convert the final labeled tower state into a complete restricted sparse ruler.
+
+\begin{lemma}[Carry-Synchronized Cyclic Difference Basis]
+\label{lem:carry-basis}
+For every $\eta > 0$ and every $V_0 \in \N$, there exist an integer $v > V_0$, a set $P \subseteq \{0, \dots, v - 1\}$ with $|P| \le (1 + \eta)\sqrt{v}$, a carry function $c : \{0, \dots, v - 1\} \times \{0, 1\} \to \{0, 1\}$, and a set $\mathrm{Good} \subseteq \{0, \dots, v - 1\}$ with $v - |\mathrm{Good}| \le \eta v$ such that:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item for every $r \in \{0, \dots, v - 1\}$ and every $e \in \{0, 1\}$, there exist $x, y \in P$ satisfying $x - y = r + e - c(r, e)\,v$;
+  \item $c(r, 0) = c(r, 1)$ for every $r \in \mathrm{Good}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We build $P$ in four elementary steps:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Ruzsa cyclic difference basis:} For any integer $h \ge 1$, putting $s := \lfloor\sqrt{h}\rfloor + 1$ gives a difference basis $\{qs : 0 \le q < s\} \cup \{-r : 0 \le r < s\} \subseteq \Z/h\Z$ of size at most $2(\lfloor\sqrt{h}\rfloor + 1)$. Now let $u \ge 100$ be a prime and set $b := u(u - 1)$. By the Chinese Remainder Theorem, $\Z/b\Z \cong \Z/(u - 1)\Z \times \F_u$. Taking the primitive-root set $\{(i, g^i) : 0 \le i < u - 1\}$ (which represents every non-axis difference as in Lemma~\ref{lem:ruzsa-split}) together with axis difference bases on $\Z/(u - 1)\Z \times \{0\}$ and $\{0\} \times \F_u$, and lifting to $\{0, \dots, b - 1\}$, yields $S \subseteq \{0, \dots, b - 1\}$ of size $|S| \le u + 4(\lfloor\sqrt{u}\rfloor + 1)$ whose differences cover every residue mod~$b$.
+  \item \emph{Three-translation averaging:} Since $b \ge 24$, set $k_0 := \lfloor b/4 \rfloor \ge 2$ and consider the three cyclic translates $T_t := \{(x + t k_0) \bmod b : x \in S\}$ for $t \in \{0, 1, 2\}$, each of size $|S|$ and covering all residues mod~$b$. For any $y \in [0, b)$, at most one $t \in \{0, 1, 2\}$ satisfies $(y + t k_0) \bmod b \ge b - k_0$ (since advancing $t$ adds $k_0$ or $2k_0$ mod~$b$, moving any point of $[b - k_0, b)$ into $[0, 2k_0) \subseteq [0, b - k_0)$ because $3k_0 \le b$). Moreover, whenever $(x - y) \bmod b = r < k_0$ and $(y + t k_0) \bmod b < b - k_0$, the translated difference does not wrap around $b$, i.e., $((x + tk_0)\bmod b) - ((y + tk_0)\bmod b) = r$ in $\Z$. For each $r \in \{0, \dots, k_0 - 2\}$, choosing representations of $r$ and $r + 1$ mod~$b$ in $S - S$ excludes at most two of the three shifts $t \in \{0, 1, 2\}$, leaving at least one $t$ for which both $r$ and $r + 1$ lie in $T_t - T_t$ as exact integer differences. By pigeonhole over $t \in \{0, 1, 2\}$, some translate $T = T_t$ admits a set $G \subseteq \{0, \dots, k_0 - 2\}$ with $24|G| \ge 8(k_0 - 1) \ge b$ (for $b \ge 24$) such that every $r \in G$ satisfies $r, r + 1 \in T - T$ in $\Z$.
+  \item \emph{Base-$b$ carry propagation:} For any digit $d < b$ and incoming carry $e \in \{0, 1\}$, we choose a next carry $\mathrm{step}(d, e) \in \{0, 1\}$ and $x, y \in T$ with $x - y = d + e - b\,\mathrm{step}(d, e)$: if $d \in G$, set $\mathrm{step}(d, e) := 0$ for \emph{both} $e \in \{0, 1\}$ (using $d, d + 1 \in T - T$); if $d \notin G$ and $d + e = b$, take $x = y \in T$ and $\mathrm{step}(d, e) := 1$; if $d \notin G$ and $d + e < b$, pick $x, y \in T$ with $(x - y) \bmod b = d + e$, so $x - y$ equals either $d + e$ ($\mathrm{step} = 0$) or $d + e - b$ ($\mathrm{step} = 1$). Now fix $a \ge 1$, set $v := b^a$, and let $P := \{\sum_{i=0}^{a-1} x_i b^i : x_i \in T\} \subseteq \{0, \dots, v - 1\}$. Writing any $r < v$ in base $b$ as $r = \sum_{i=0}^{a-1} d_i b^i$ and propagating the carry from least to most significant digit telescopes directly to $x - y = r + e - c(r, e)\,v$ for some $x, y \in P$. Crucially, if \emph{any} digit $d_i$ belongs to $G$, then $\mathrm{step}(d_i, \cdot) \equiv 0$ resets the carry chain at position $i$, forcing $c(r, 0) = c(r, 1)$!
+  \item \emph{Parameter choice:} Choose $a \ge 1$ large enough that $(23/24)^a \le \eta$. Let $\mathrm{Good} \subseteq \{0, \dots, v - 1\}$ be the residues containing at least one base-$b$ digit in $G$; then $v - |\mathrm{Good}| = (b - |G|)^a \le (\frac{23}{24}b)^a \le \eta v$. Next choose $\delta > 0$ with $(1 + \delta)^a \le 1 + \eta$ (e.g., $\delta := \min(1, \eta)/(2a)$), and pick a prime $u \ge \max(100,\, V_0 + 2,\, \lceil(10/\delta)^2\rceil + 4)$. Then $v = b^a \ge b = u(u-1) > V_0$, $\sqrt{b} \ge u - 1$, and $|T|/\sqrt{b} \le (u + 4\sqrt{u} + 4)/(u - 1) \le 1 + 10/\sqrt{u} \le 1 + \delta$, giving $|P| \le |T|^a \le (1 + \delta)^a \sqrt{v} \le (1 + \eta)\sqrt{v}$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{lemma}[Cyclic Coordinate Folding and Inductive Foldability]
+\label{lem:folding}
+Call a finite abelian group $G$ \emph{foldable} if for every $n \ge 2$, every labeled $(S, E)$ in $[n] \times G$ covering $([n] \times G) \setminus E$, and every $\xi > 0$, there exist $n' \ge n$ and unlabeled $S', E' \subseteq [n']$ covering $[n'] \setminus E'$ such that
+\[
+\frac{|S'|}{\sqrt{n'}} \;\le\; (1 + \xi)\frac{|S|}{\sqrt{n|G|}},
+\qquad
+\frac{|E'|}{n'} \;\le\; \frac{|E|}{n|G|} + \xi + \frac{2}{n}.
+\]
+Then:
+\begin{enumerate}[label=(\alph*),nosep]
+  \item (\emph{Single cyclic step}) For every finite abelian group $G'$, every $n, h \ge 2$, every $(S, E)$ in $[n] \times (G' \times \Z/h\Z)$ covering $([n] \times (G' \times \Z/h\Z)) \setminus E$, and every $\eta > 0$, there exist $n' \ge 2n$ and $(S', E')$ in $[n'] \times G'$ covering $([n'] \times G') \setminus E'$ with $|S'|/\sqrt{n'|G'|} \le (1 + \eta)|S|/\sqrt{n|G'|h}$ and $|E'|/(n'|G'|) \le |E|/(n|G'|h) + \eta + 1/n$.
+  \item (\emph{Inductive closure}) Every finite product of cyclic groups $\prod_{j=1}^m \Z/r_j\Z$ ($m \ge 1$, $r_j \ge 2$) is foldable.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), apply Lemma~\ref{lem:carry-basis} with $\eta$ and $V_0 = 0$ to obtain $(v, P, \mathrm{Good}, c)$ with $v \ge 1$, $|P| \le (1 + \eta)\sqrt{v}$, and $v - |\mathrm{Good}| \le \eta v$. Set $n' := n v h \ge 2n$, identify each $t \in \Z/h\Z$ with its canonical representative $\bar{t} \in \{0, \dots, h - 1\}$, and define
+\[
+S' \;:=\; \bigl\{\bigl(h(vi + u) + \bar{t},\; g\bigr) : (i, (g, t)) \in S,\; u \in P\bigr\} \;\subseteq\; [n'] \times G'.
+\]
+Clearly $|S'| \le |S||P| \le (1 + \eta)|S|\sqrt{v}$, so dividing by $\sqrt{n'|G'|} = \sqrt{n h |G'|}\sqrt{v}$ gives the claimed size bound. Decompose each target height $d' \in [n']$ uniquely as $d' = h(vj + r) + s$ ($0 \le j < n$, $0 \le r < v$, $0 \le s < h$), and define $E' := E_1 \cup E_2 \cup E_3 \subseteq [n'] \times G'$ where
+\begin{itemize}[leftmargin=*,nosep]
+  \item $E_1 := \{(d', g) : j = n - 1\}$ ($|E_1| \le vh|G'| = \frac{1}{n}\,n'|G'|$);
+  \item $E_2 := \{(d', g) : r \notin \mathrm{Good}\}$ ($|E_2| \le n(v - |\mathrm{Good}|)h|G'| \le \eta\,n'|G'|$);
+  \item $E_3 := \{(d', g) : j < n - 1,\; r \in \mathrm{Good},\; (j + c(r, 0), (g, s \bmod h)) \in E\}$ (the map $(d', g) \mapsto (r,\, (j + c(r, 0), (g, s \bmod h)))$ is injective on $E_3$ into $\mathrm{Good} \times E$, so $|E_3| \le v|E| = \frac{|E|}{n h |G'|}\,n'|G'|$).
+\end{itemize}
+Thus $|E'|/(n'|G'|) \le |E|/(n h |G'|) + \eta + 1/n$. For any $(d', g) \notin E'$, we have $j < n - 1$, $r \in \mathrm{Good}$, and $(j + c(r, 0), (g, s \bmod h)) \notin E$, yielding $(i_1, (g_1, t_1)), (i_2, (g_2, t_2)) \in S$ with $i_1 - i_2 = j + c(r, 0)$, $g_1 - g_2 = g$, and $t_1 - t_2 = s \bmod h$. Setting $e := \mathbf{1}_{\bar{t}_1 < \bar{t}_2} \in \{0, 1\}$, we have $\bar{t}_1 - \bar{t}_2 = s - h e$ in $\Z$. Lemma~\ref{lem:carry-basis} yields $u_1, u_2 \in P$ with $u_1 - u_2 = r + e - c(r, e)v$, and since $r \in \mathrm{Good}$, $c(r, e) = c(r, 0)$. Therefore
+\[
+\bigl(h(v i_1 + u_1) + \bar{t}_1\bigr) - \bigl(h(v i_2 + u_2) + \bar{t}_2\bigr)
+\;=\; h\bigl(v(j + c(r, 0)) + r + e - c(r, 0)v\bigr) + (s - h e) \;=\; d',
+\]
+measuring $(d', g)$ in $S' - S'$.
+
+For~(b), $\Z/r\Z$ ($r \ge 2$) is foldable by applying~(a) with $G' = \{0\}$ (and $1/n \le 2/n$). For the inductive step, suppose $G$ is foldable and $r \ge 2$. Given any $\xi > 0$ and $(S, E)$ in $[n] \times (G \times \Z/r\Z)$, set $\eta := \min(\xi/4, 1/4)$. Apply~(a) to peel off $\Z/r\Z$ with parameter $\eta$, obtaining $(S_1, E_1)$ in $[n_1] \times G$ with $n_1 \ge 2n$, size factor $1 + \eta$, and exception increment $\eta + 1/n$. Then apply the foldability of $G$ at scale $n_1$ with the same parameter $\eta$ to obtain unlabeled $(S', E')$ in $[n']$ ($n' \ge n_1 \ge n$). The combined size factor satisfies $(1 + \eta)^2 = 1 + 2\eta + \eta^2 \le 1 + \frac{9}{4}\eta < 1 + \xi$, and because $n_1 \ge 2n$, the combined exception increment satisfies
+\[
+\Bigl(\eta + \frac{1}{n}\Bigr) + \Bigl(\eta + \frac{2}{n_1}\Bigr) \;\le\; 2\eta + \frac{1}{n} + \frac{2}{2n} \;=\; 2\eta + \frac{2}{n} \;<\; \xi + \frac{2}{n}.
+\]
+Thus $G \times \Z/r\Z$ is foldable. By induction on the finite number of cyclic factors $m$, every finite product $\prod_{j=1}^m \Z/r_j\Z$ is foldable.
+\end{proof}
+
+\begin{lemma}[Erd\H{o}s--G\'al Exceptional-Band Patching]
+\label{lem:patching}
+Let $n' \ge 2$, let $S', E' \subseteq [n']$ satisfy $[n'] \setminus E' \subseteq S' - S'$, and let $L \in \N$ and $\gamma > 0$. Then there exist an integer $N > L$ (with $n' \le N + 1$) and a complete restricted sparse ruler $A \subseteq \{0, 1, \dots, N\}$ such that
+\[
+\frac{|A|}{\sqrt{N + 1}} \;\le\; (1 + \gamma)\frac{|S'|}{\sqrt{n'}} + 6\sqrt{\frac{2|E'|}{n'} + \frac{1}{n'}}.
+\]
+\end{lemma}
+
+\begin{proof}
+Invoke Lemma~\ref{lem:carry-basis} with $\eta := \gamma$ and $V_0 := \max(n', L)$ to obtain $v > \max(n', L)$, $P \subseteq [v]$ with $|P| \le (1 + \gamma)\sqrt{v}$, and a carry map $c$ such that every $r < v$ has $u_1, u_2 \in P$ with $u_1 - u_2 = r - c(r, 0)v$. Set $N := n' v - 1$ (so $N + 1 = n' v$ and $N \ge 2v - 1 > L$) and form the coarse--fine product
+\[
+A_0 \;:=\; \{v x + u : x \in S',\; u \in P\} \;\subseteq\; \{0, \dots, N\}.
+\]
+Define the set of \emph{bad coarse bands}
+\[
+\mathcal{B} \;:=\; \{t \in [n'] : t = n' - 1 \text{ or } t \in E' \text{ or } t + 1 \in E'\},
+\qquad J \;:=\; |\mathcal{B}|.
+\]
+Clearly $1 \le J \le \min(n',\, 2|E'| + 1)$. Every distance $d = tv + r \in \{1, \dots, N\}$ with $t \notin \mathcal{B}$ satisfies $t < n' - 1$ and $t, t + 1 \notin E'$; picking $u_1 - u_2 = r - c(r, 0)v$ in $P - P$ and $x_1 - x_2 = t + c(r, 0)$ in $S' - S'$ gives $(v x_1 + u_1) - (v x_2 + u_2) = d \in A_0 - A_0$.
+
+To cover all bad bands $t \in \mathcal{B}$ simultaneously, set $s_0 := \lfloor\sqrt{Jv}\rfloor + 1$ (so $Jv < s_0^2$, and since $J \le n' < v$, we have $J \le s_0 \le v \le N$), define the single common block $B_0 := \{0, \dots, s_0 - 1\}$ and spaced right endpoints
+\[
+B_1 \;:=\; \bigl\{\min\bigl(N,\, t v + (j + 1)s_0 - 1\bigr) : t \in \mathcal{B},\; 0 \le j \le \lfloor v / s_0 \rfloor\bigr\},
+\]
+and set $A := A_0 \cup B_0 \cup B_1 \subseteq \{0, \dots, N\}$. For any $d = tv + r \in \{1, \dots, N\}$ with $t \in \mathcal{B}$, letting $j := \lfloor r / s_0 \rfloor \le \lfloor v / s_0 \rfloor$ and $e := \min(N,\, tv + (j + 1)s_0 - 1) \in B_1$, we have $d \le e$ (since $r < (j + 1)s_0$ and $d \le N$) and $e - d \le (j + 1)s_0 - 1 - r < s_0$, so $e - d \in B_0$ and $d = e - (e - d) \in A - A$. Hence $A$ is a complete restricted sparse ruler of span $N$.
+
+Finally, $J \lfloor v / s_0 \rfloor \cdot s_0 \le Jv < s_0^2$ implies $J \lfloor v / s_0 \rfloor < s_0$, and since $J \le s_0$,
+\[
+|B_0| + |B_1| \;\le\; s_0 + J(\lfloor v / s_0 \rfloor + 1) \;<\; 3 s_0 \;\le\; 6\sqrt{J v} \;\le\; 6\sqrt{(2|E'| + 1)v}
+\]
+(using $s_0 \le \sqrt{Jv} + 1 \le 2\sqrt{Jv}$ as $Jv \ge 1$). Dividing $|A| \le |S'||P| + 3s_0 \le (1 + \gamma)|S'|\sqrt{v} + 6\sqrt{(2|E'| + 1)v}$ by $\sqrt{N + 1} = \sqrt{n'}\sqrt{v}$ yields the desired inequality.
+\end{proof}
+
+\subsection{One-Step Bootstrap, Steady-State Tower, and Folding}
+
+We now prove Theorem~\ref{thm:reduction} with a completely acyclic parameter schedule.
+
+\begin{proof}[Proof of Theorem~\ref{thm:reduction}]
+Fix $\nu \ge 2$, a profile $b$ satisfying~\eqref{eq:cplus-cond}, $\varepsilon > 0$, and $L \in \N$. Set
+\[
+\delta_R := \min\Bigl(1,\, \frac{\varepsilon}{8(|b| + 1)}\Bigr), \quad
+\delta_{\mathrm{tar}} := \min\Bigl(\frac{1}{100},\, \Bigl(\frac{\delta_R}{48}\Bigr)^2\Bigr), \quad
+\eta_\sigma := \frac{\delta_R}{8}, \quad
+\varepsilon_b := \min\Bigl(1,\, \frac{\eta_\sigma}{4(|b| + 1)}\Bigr).
+\]
+Choose parameters in the following strictly acyclic order:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Ruzsa split prime $p_0$:} Set $\lambda := \min(\delta_{\mathrm{tar}}/20, 1/8)$ and choose a prime $p_0 \ge 100$ large enough that $b_R := \lceil \lambda(p_0 - 1) \rceil < p_0 - 1$ satisfies $b_R \ge \max(2/\varepsilon_b,\, 40/\delta_{\mathrm{tar}})$ and $1/(p_0 - 1) \le \delta_{\mathrm{tar}}/20$. Set $a_R := (p_0 - 1) - b_R$, $M := p_0(p_0 - 1)$, $\alpha := a_R / \sqrt{M}$, and $\gamma := b_R / \sqrt{M}$. Since $p_0 - 1 < \sqrt{M} < p_0$, we immediately obtain:
+  \[
+  \alpha + \gamma < 1, \qquad
+  \alpha + \gamma(1 + \varepsilon_b) = \frac{p_0 - 1 + b_R \varepsilon_b}{\sqrt{M}} \ge \frac{p_0 + 1}{\sqrt{M}} > 1,
+  \]
+  together with $\gamma \le \lambda + 1/(p_0 - 1) \le \delta_{\mathrm{tar}}/10$ and $\frac{2}{(p_0 - 1)\gamma} \le \frac{4}{b_R} \le \delta_{\mathrm{tar}}/10$.
+  \item \emph{Tower depth $K$:} Let $\sigma_1 := 11 + |b|$. Since $0 \le \alpha < 1$, choose $K \in \N$ so that $\alpha^K \sigma_1 \le \eta_\sigma / 4$ and $(\alpha^2)^K \le \alpha^K \le \delta_{\mathrm{tar}} / 10$.
+  \item \emph{Hyperplane prime $q$:} Choose a prime $q \ge 10$ with $8/(\varepsilon_b^2 q) \le \delta_{\mathrm{tar}} / 10$ and $2/q \le \eta_\sigma / 4$.
+  \item \emph{Atom window $\ell$:} Set $W_{\max} := \max(6 + |b|/\gamma,\; (1 + \varepsilon_b)|b|)$ and $\ell := \lceil 4(W_{\max} + 1) q \rceil + 2$.
+  \item \emph{Seed prime $P$:} Choose a prime $P \ge \max(10, 2\nu)$ so large that $m := \lfloor(3P + \nu - 1)/\nu\rfloor$ and $n := \nu m \in [3P, 4P]$ satisfy $2\ell \le m$, $2\ell/m \le \delta_{\mathrm{tar}}/10$, $1/(n\gamma) \le \delta_{\mathrm{tar}}/10$, and $2/n \le \delta_{\mathrm{tar}}/10$.
+\end{enumerate}
+
+\paragraph{Bootstrap step ($k = 0 \to 1$).}
+Start from $(S_0, E_0)$ in $[n] \times \Z/P\Z$ via Lemma~\ref{lem:seed}, dominating $\beta_0$ with $(\beta_0)_L = (\beta_0)_R = 1/3$. Set the bootstrap partner profile
+\[
+\omega_0 \;:=\; \mathrm{flat}_\nu(6) + \frac{1}{\gamma}\,b,
+\]
+where $\mathrm{flat}_\nu(6)$ places mass $6/\nu$ in every bin and zero atoms. By monotonicity and the endpoint atoms $1/3$ of $\beta_0$, every $(i, e)$ satisfies $\CPlus(\beta_0, \omega_0)(i, e) \ge (\beta_0)_L \cdot 6 = 2 = 1 + 1$ and $\CMinus(\beta_0, \omega_0)(i, e) \ge (\beta_0)_R \cdot 6 = 2 = 1 + 1$. Since $U_0 = \sqrt{nP} \le 2P$, our choice of $\ell$ ensures $|\omega_0| U_0 q / \ell + 1 \le P/2 + 1 \le P$. Applying Theorem~\ref{thm:split-step} with $\varepsilon = 1$ produces $(S_1, E_1)$ in $[n] \times G_1$ ($|G_1| \ge P$) dominating $\beta_1 = \alpha \beta_0 + \gamma \omega_0 \ge \gamma(\frac{1}{\gamma} b) = b$ coordinatewise, with $|S_1|/U_1 \le 3\alpha + \gamma(6 + |b|/\gamma + 2) \le 11 + |b| = \sigma_1$. Filtering $E_1$ to $[n] \times G_1$ ensures $|E_1| / (n|G_1|) \le 1$.
+
+\paragraph{Steady-state tower ($K$ iterations from $(S_1, E_1)$).}
+Set the constant partner profile $\omega := (1 + \varepsilon_b)\,b$. We verify by induction on $k = 0, 1, \dots, K$ that there exists a state $(S^{(k)}, E^{(k)})$ in $[n] \times G^{(k)}$ with $|G^{(k)}| \ge P$, $\beta^{(k)} \ge b$ coordinatewise,
+\[
+\frac{|S^{(k)}|}{U^{(k)}} \;\le\; \alpha^k \sigma_1 + (1 + \varepsilon_b)|b| + \frac{2}{q}, \qquad
+\frac{|E^{(k)}|}{n|G^{(k)}|} \;\le\; (\alpha^2)^k + \frac{E_{\mathrm{step}}}{1 - \alpha^2},
+\]
+where $E_{\mathrm{step}} := \gamma^2 + \frac{2}{p_0 - 1} + \frac{1}{n} + 2\alpha\gamma(\frac{2\ell}{m} + \frac{8}{\varepsilon_b^2 q})$. The base case $k = 0$ is $(S_1, E_1)$. At step $k \to k + 1$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item Because $\beta^{(k)} \ge b$ and $\CPlus(b, b) = \CMinus(b, b) \ge 1$, both $\CPlus(\beta^{(k)}, \omega)$ and $\CMinus(\beta^{(k)}, \omega)$ are at least $1 + \varepsilon_b$.
+  \item Because $|G^{(k)}| \ge P$ and $n \le 4P$, we have $n/2 \le U^{(k)} \le 2|G^{(k)}|$, giving both the $\kappa$-feasibility bound $|\omega|U^{(k)} q / \ell + 1 \le |G^{(k)}|$ and the rounding bound $n / (U^{(k)} q) \le 2 / q$.
+  \item Applying Theorem~\ref{thm:split-step} gives $\beta^{(k+1)} = \alpha \beta^{(k)} + \gamma(1 + \varepsilon_b) b \ge (\alpha + \gamma(1 + \varepsilon_b)) b \ge b$; using $\alpha + \gamma < 1$ advances the size bound, and using $\alpha^2 \cdot \frac{E_{\mathrm{step}}}{1 - \alpha^2} + E_{\mathrm{step}} = \frac{E_{\mathrm{step}}}{1 - \alpha^2}$ advances the exception bound.
+\end{itemize}
+At $k = K$, using $\gamma < 1 - \alpha < 1 - \alpha^2$ and $2\alpha\gamma / (1 - \alpha^2) \le 2\alpha(1-\alpha)/(1-\alpha^2) \le 1$, each term of $E_{\mathrm{step}} / (1 - \alpha^2)$ is bounded cleanly by our parameter schedule, yielding
+\[
+\frac{|S^{(K)}|}{U^{(K)}} \;\le\; |b| + \frac{3}{4}\eta_\sigma, \qquad
+\frac{|E^{(K)}|}{n|G^{(K)}|} \;\le\; \frac{6}{10}\,\delta_{\mathrm{tar}}.
+\]
+
+\paragraph{Inductive cyclic folding and Erd\H{o}s--G\'al patching.}
+Every group $G^{(k)}$ in the tower is isomorphic to a finite product of cyclic groups of orders $P, p_0 - 1, p_0, q \ge 2$, hence is foldable by Lemma~\ref{lem:folding}(b). Folding $(S^{(K)}, E^{(K)})$ with $\xi_{\mathrm{fold}} := \min(\delta_{\mathrm{tar}}/10,\, \eta_\sigma / (4(|b|+2)))$ yields unlabeled $(S', E')$ in $[n']$ ($n' \ge n$) with
+\[
+\frac{|S'|}{\sqrt{n'}} \;\le\; (1 + \xi_{\mathrm{fold}})\Bigl(|b| + \frac{3}{4}\eta_\sigma\Bigr) \;\le\; |b| + \eta_\sigma \;=\; |b| + \frac{\delta_R}{8} \;\le\; |b| + \frac{\delta_R}{4}
+\]
+and (using $\xi_{\mathrm{fold}} \le \delta_{\mathrm{tar}}/10$ and $2/n \le \delta_{\mathrm{tar}}/10$)
+\[
+\frac{|E'|}{n'} \;\le\; \frac{6}{10}\delta_{\mathrm{tar}} + \xi_{\mathrm{fold}} + \frac{2}{n} \;\le\; \frac{8}{10}\delta_{\mathrm{tar}}.
+\]
+Finally, applying Lemma~\ref{lem:patching} with target span $L_{\mathrm{big}} := \max(L,\, \lceil 4(|b|+1)^2 / \varepsilon \rceil + 2)$ and $\gamma_{\mathrm{patch}} := \min(1, \delta_R/(4(|b|+1)))$ produces $N > L_{\mathrm{big}} \ge L$ and a complete restricted sparse ruler $A \subseteq \{0, \dots, N\}$ with (noting $2|E'|/n' + 1/n' \le \frac{16}{10}\delta_{\mathrm{tar}} + \frac{1}{20}\delta_{\mathrm{tar}} < 4\delta_{\mathrm{tar}}$, so $6\sqrt{2|E'|/n' + 1/n'} \le 12\sqrt{\delta_{\mathrm{tar}}} \le \delta_R / 4$, and $\gamma_{\mathrm{patch}}(|b| + \delta_R/4) \le \delta_R/4$ since $\delta_R \le 1$)
+\[
+\frac{|A|}{\sqrt{N + 1}} \;\le\; (1 + \gamma_{\mathrm{patch}})\frac{|S'|}{\sqrt{n'}} + 6\sqrt{2\frac{|E'|}{n'} + \frac{1}{n'}} \;\le\; |b| + \frac{\delta_R}{4} + \frac{\delta_R}{4} + \frac{\delta_R}{4} \;\le\; |b| + \delta_R.
+\]
+Squaring and dividing by $N$ gives
+\[
+\frac{|A|^2}{N} \;\le\; \frac{N + 1}{N}(|b| + \delta_R)^2 \;=\; (|b| + \delta_R)^2 + \frac{(|b| + \delta_R)^2}{N} \;\le\; |b|^2 + \frac{\varepsilon}{2} + \frac{\varepsilon}{2} \;=\; |b|^2 + \varepsilon. \qedhere
+\]
+\end{proof}
+
+\section{The Asymmetric Single-Atom Certificate (\texorpdfstring{$\nu = 2000$}{nu = 2000})}
+\label{sec:certificate}
+
+\subsection{Why an Asymmetric Single-Atom Measure Approaches Leech's Bound}
+
+Recall how Leech's (1956) lower bound arises directly from the continuous autocorrelation constraint: for any nonnegative Borel measure $\mu$ on $[0, 1]$ with $\mu * \tilde{\mu} \ge \lambda_{[-1, 1]}$ (Lebesgue measure on $[-1, 1]$), write $\mu * \tilde{\mu} = \lambda_{[-1, 1]} + \nu$, where $\nu \ge 0$ is a nonnegative Borel measure on $[-1, 1]$ of total mass $\nu([-1, 1]) = (\int_0^1 d\mu)^2 - 2$. For every $t > 0$,
+\begin{align*}
+0 \;\le\; \Bigl|\int_0^1 e^{itx}\,d\mu(x)\Bigr|^2
+  &\;=\; \int_{-1}^{1} \cos(tx)\,d(\mu * \tilde{\mu})(x) \\
+  &\;=\; \frac{2\sin t}{t} + \int_{-1}^{1} \cos(tx)\,d\nu(x)
+  \;\le\; \frac{2\sin t}{t} + \Bigl(\int_0^1 d\mu\Bigr)^2 - 2,
+\end{align*}
+since $\cos(tx) \le 1$. Rearranging and maximizing over $t > 0$ at the first positive root $t^* \approx 4.493409$ of $\tan t = t$ yields Leech's lower bound
+\[
+\Bigl(\int_0^1 d\mu\Bigr)^2 \;\ge\; \max_{t > 0}\Bigl(2 - \frac{2\sin t}{t}\Bigr) \;=\; 2 - \frac{2\sin t^*}{t^*} \;=\; 2.434467256\dots.
+\]
+Observe that the inequality $\int_{-1}^1 \cos(tx)\,d\nu(x) \le \nu([-1,1])$ is tight precisely when the excess autocorrelation mass $\nu$ is concentrated at $x = 0$ (where $\cos(0) = 1$). A purely smooth density on $[0, 1]$ cannot produce a point mass at $0$, while placing \emph{equal} atoms at both endpoints $0$ and $1$ creates excess mass at $x = \pm 1$ (where $\cos(t^*) < 0$). The optimal continuous measure for $\Ac$ is therefore strongly \emph{asymmetric}: a single Dirac atom $b_L \delta_0$ at $x = 0$ ($b_R = 0$, contributing the exact excess atom $b_L^2 \delta_0$ at $x = 0$) paired with a continuous density $g(x)$ that:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item vanishes identically on an initial gap $[0, x_0]$ with $x_0 \approx 0.160$;
+  \item rises monotonically from $0$ to $1 / b_L$ across $[x_0, 1 - x_0]$ (with a slight initial inflection near $x_0$ before bending concavely toward the plateau);
+  \item locks onto the exact flat plateau $g(x) = 1 / b_L \approx 1.5958$ on $[1 - x_0, 1]$, where the bulk autocorrelation vanishes ($x + t > 1$ for $t > x_0$) and coverage of distances $t \in [1 - x_0, 1]$ is supplied purely by $b_L\, g(t) = 1$.
+\end{enumerate}
+Figure~\ref{fig:profile} plots our certified $\nu = 2000$ profile, and Table~\ref{tab:convergence} records the resolution convergence across five discrete resolutions (with an informal empirical extrapolation to $\nu \to \infty$).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % Axes
+  \draw[-{Stealth[length=2.2mm]}, thick] (0,0) -- (10.5,0) node[right] {$x \in [0,1]$};
+  \draw[-{Stealth[length=2.2mm]}, thick] (0,0) -- (0,4.5) node[above] {density $g(x) = \nu b_{\lfloor \nu x \rfloor}$};
+
+  % Grid & ticks
+  \foreach \x/\lbl in {0/0, 1.6/0.16, 5.0/0.50, 8.4/0.84, 10.0/1.0} {
+    \draw (\x, 0.08) -- (\x, -0.08) node[below, font=\footnotesize] {\lbl};
+  }
+  \foreach \y/\lbl in {1.253/0.627, 2.0/1.0, 3.192/1.596} {
+    \draw (0.08, \y) -- (-0.08, \y) node[left, font=\footnotesize] {\lbl};
+  }
+
+  % Dashed guides
+  \draw[dashed, gray!60] (1.6, 0) -- (1.6, 3.6);
+  \draw[dashed, gray!60] (8.4, 0) -- (8.4, 3.6);
+  \draw[dashed, gray!60] (0, 3.1916) -- (10.0, 3.1916);
+
+  % Shaded area under g(x) (y scaled by 2.0)
+  \fill[NavyBlue!12]
+    (1.6,0.0) -- (1.603,0.0014) -- (1.802,0.126) -- (2.003,0.2542) -- (2.203,0.3856) --
+    (2.402,0.5196) -- (2.602,0.6556) -- (2.802,0.7928) -- (3.003,0.9308) -- (3.202,1.0688) --
+    (3.402,1.2066) -- (3.603,1.343) -- (3.802,1.478) -- (4.002,1.6106) -- (4.203,1.7404) --
+    (4.402,1.867) -- (4.602,1.9898) -- (4.803,2.1084) -- (5.002,2.2222) -- (5.202,2.3308) --
+    (5.403,2.434) -- (5.603,2.5314) -- (5.803,2.6226) -- (6.002,2.7076) -- (6.202,2.786) --
+    (6.402,2.8574) -- (6.603,2.9222) -- (6.803,2.9798) -- (7.003,3.0304) -- (7.202,3.074) --
+    (7.402,3.1108) -- (7.602,3.1404) -- (7.802,3.1632) -- (8.003,3.1792) -- (8.203,3.1886) --
+    (8.403,3.1916) -- (10.0,3.1916) -- (10.0,0.0) -- cycle;
+
+  % Curve g(x)
+  \draw[very thick, NavyBlue]
+    (0.0,0.0) -- (1.6,0.0) -- (1.603,0.0014) -- (1.802,0.126) -- (2.003,0.2542) -- (2.203,0.3856) --
+    (2.402,0.5196) -- (2.602,0.6556) -- (2.802,0.7928) -- (3.003,0.9308) -- (3.202,1.0688) --
+    (3.402,1.2066) -- (3.603,1.343) -- (3.802,1.478) -- (4.002,1.6106) -- (4.203,1.7404) --
+    (4.402,1.867) -- (4.602,1.9898) -- (4.803,2.1084) -- (5.002,2.2222) -- (5.202,2.3308) --
+    (5.403,2.434) -- (5.603,2.5314) -- (5.803,2.6226) -- (6.002,2.7076) -- (6.202,2.786) --
+    (6.402,2.8574) -- (6.603,2.9222) -- (6.803,2.9798) -- (7.003,3.0304) -- (7.202,3.074) --
+    (7.402,3.1108) -- (7.602,3.1404) -- (7.802,3.1632) -- (8.003,3.1792) -- (8.203,3.1886) --
+    (8.403,3.1916) -- (10.0,3.1916);
+
+  % Left Dirac atom arrow
+  \draw[very thick, BrickRed, -{Stealth[length=2.8mm]}] (0.04, 0) -- (0.04, 3.85);
+  \node[BrickRed, right, font=\footnotesize\bfseries, align=left] at (0.18, 3.82)
+    {Left atom $b_L \delta_0$\\[-1pt]{\normalfont $b_L = 0.62665032$}};
+
+  % Annotations
+  \node[font=\footnotesize, gray!80!black] at (0.8, 0.35) {$g \equiv 0$};
+  \node[font=\footnotesize, NavyBlue!90!black, align=center] at (9.2, 3.68)
+    {Flat plateau\\[-1pt]$g = 1/b_L \approx 1.5958$};
+  \node[font=\footnotesize, NavyBlue!90!black] at (6.5, 1.35)
+    {$\int_0^1 g(x)\,dx = 0.93457216$};
+\end{tikzpicture}
+\caption{The kernel-verified $\nu = 2000$ asymmetric single-atom height profile ($\mathrm{mass} = b_L + \sum_a b_a = 1.56122248$, $|b|^2 = 2.4374156320573504 < 39/16 = 2.4375$).}
+\label{fig:profile}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Convergence of asymmetric single-atom discrete profiles with resolution $\nu$ (gap relative to Leech's lower bound $2.434467256\dots$).}
+\label{tab:convergence}
+\begin{tabular}{@{}rlll@{}}
+\toprule
+Resolution $\nu$ & Upper bound $|b|^2$ & Gap above Leech & Notes \\
+\midrule
+$140$ & $2.44550$ & $0.01103$ & Numerical optimum \\
+$280$ & $2.44113$ & $0.00666$ & Numerical optimum \\
+$560$ & $2.43895$ & $0.00448$ & Numerical optimum \\
+$1120$ & $2.43786$ & $0.00339$ & Numerical optimum \\
+\textbf{$2000$ (exact)} & $\mathbf{2.4374156320573504}$ & $\mathbf{0.002948}$ & \textbf{Kernel-verified in Lean~4 ($< 39/16$)} \\
+$\infty$ (empirical) & $\approx 2.43678$ & $\approx 0.00231$ & Informal $O(1/\nu)$ fit (not a proved bound) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact Integer Certificate and Proof of Theorems~\ref{thm:exact} and~\ref{thm:39_16}}
+
+To verify~\eqref{eq:cplus-cond} purely in exact natural-number arithmetic inside Lean~4's kernel, we fix $\nu = 2000$ and denominator $Q = 10^8$, setting $b_a = B_a / Q$ ($0 \le a < 2000$), $b_L = L_{\mathrm{int}} / Q$, and $b_R = 0$, where:
+\[
+L_{\mathrm{int}} = 62{,}665{,}032, \qquad B_a = 0 \text{ for } 0 \le a < 320, \qquad \sum_{a=320}^{1999} B_a = 93{,}457{,}216.
+\]
+Then~\eqref{eq:cplus-cond} is algebraically equivalent to the $4{,}000$ exact integer inequalities
+\begin{equation}
+\label{eq:int-cert}
+2000\,\Bigl(\sum_{a=0}^{1999 - (i+e)} B_a\,B_{a + i + e} \;+\; L_{\mathrm{int}}\,B_i\Bigr) \;\ge\; 10^{16}
+\qquad (0 \le i < 2000,\; e \in \{0, 1\}).
+\end{equation}
+For the tail indices $1680 \le i < 2000$, the constant value $B_i = 79{,}790$ satisfies $2000\,L_{\mathrm{int}}\,B_i = 10{,}000{,}085{,}806{,}560{,}000 \ge 10^{16}$ from the atom term alone. The complete list of all $1{,}360$ nontrivial interior weights $B_{320}, \dots, B_{1679}$ is printed verbatim in Appendix~\ref{app:cert}, allowing standalone verification of all $4{,}000$ integer inequalities~\eqref{eq:int-cert} directly from this manuscript. Across all indices $0 \le i < 2000$ and $e \in \{0, 1\}$, the minimum left-hand side of~\eqref{eq:int-cert} is
+\[
+\min_{0 \le i < 2000,\, e \in \{0, 1\}} \mathrm{LHS}(i, e) \;=\; 10{,}000{,}012{,}978{,}316{,}000 \;>\; 10^{16}
+\qquad (\text{margin } +12{,}978{,}316{,}000).
+\]
+The total integer mass is $L_{\mathrm{int}} + \sum_{a=0}^{1999} B_a = 156{,}122{,}248$, giving
+\[
+|b|^2 \;=\; \Bigl(\frac{156{,}122{,}248}{100{,}000{,}000}\Bigr)^2 \;=\; \frac{24{,}374{,}156{,}320{,}573{,}504}{10{,}000{,}000{,}000{,}000{,}000} \;=\; 2.4374156320573504 \;<\; \frac{39}{16} = 2.4375.
+\]
+Applying Theorem~\ref{thm:reduction} immediately gives Theorem~\ref{thm:exact}; setting $\varepsilon := \frac{39}{16} - |b|^2 = \frac{843{,}679{,}426{,}496}{10^{16}} > 0$ yields $|A|^2 / N \le 39/16$, i.e., $16|A|^2 \le 39N$, proving Theorem~\ref{thm:39_16}.
+
+\section{Formal Verification in Lean 4}
+\label{sec:lean}
+
+The complete proof of Theorems~\ref{thm:reduction},~\ref{thm:exact}, and~\ref{thm:39_16} is formalized in Lean~4 (\texttt{v4.31.0}) with Mathlib in the public MIT-licensed repository:
+\begin{center}
+\url{https://github.com/lluiseriksson/erdos-170-autocorrelation}
+\end{center}
+Every proof step---from the Ruzsa primitive-root partition, finite-sum hypergeometric Chebyshev concentration, simultaneous hyperplane covers, inductive cyclic coordinate folding, and Erd\H{o}s--G\'al patching down to all $4{,}000$ exact integer inequalities~\eqref{eq:int-cert}---is verified directly by the Lean~4 kernel, with \textbf{zero \texttt{sorry}}, \textbf{zero \texttt{admit}}, and \textbf{zero \texttt{native\_decide}}.
+
+\subsection{Verbatim Definitions and Main Theorem Signatures}
+
+For complete transparency of the trusted base, we reproduce the core definitions and the three headline theorem statements verbatim from \texttt{CarryFolding.lean}, \texttt{Profile.lean}, and \texttt{Main.lean}:
+
+\begin{Verbatim}[fontsize=\footnotesize]
+def IsCompleteRestrictedRuler (N : Nat) (A : Finset Nat) : Prop :=
+  (forall a in A, a <= N) /\
+    forall d : Nat, 1 <= d -> d <= N -> exists a in A, a + d in A
+
+structure HeightProfile (nu : Nat) where
+  bins : Fin nu -> Real
+  atomL : Real
+  atomR : Real
+  hbins : forall a, 0 <= bins a
+  hatomL : 0 <= atomL
+  hatomR : 0 <= atomR
+
+def HeightProfile.mass (b : HeightProfile nu) : Real :=
+  (sum a : Fin nu, b.bins a) + b.atomL + b.atomR
+
+def CPlus (beta omega : HeightProfile nu) (i : Fin nu) (e : Fin 2) : Real :=
+  (nu : Real) * ((sum a : Fin nu, beta.bins a * omega.binAt (a.1 + i.1 + e.1)) +
+    beta.atomL * omega.bins i + omega.atomR * beta.bins <nu - 1 - i.1, by omega>)
+
+theorem erdos_170_autocorrelation_bound
+    {nu : Nat} (hnu : 2 <= nu) (b : HeightProfile nu)
+    (hb : forall i : Fin nu, forall e : Fin 2, 1 <= CPlus b b i e)
+    (eps : Real) (heps : 0 < eps) (L : Nat) :
+    exists N > L, exists A : Finset Nat,
+      IsCompleteRestrictedRuler N A /\
+      ((A.card : Real) ^ 2 / (N : Real) <= b.mass ^ 2 + eps)
+
+theorem erdos_170_exact_bound (eps : Real) (heps : 0 < eps) (L : Nat) :
+    exists N > L, exists A : Finset Nat,
+      IsCompleteRestrictedRuler N A /\
+      ((A.card : Real) ^ 2 / (N : Real) <=
+        (24374156320573504 : Real) / 10000000000000000 + eps)
+
+theorem erdos_170_39_16 (L : Nat) :
+    exists N > L, exists A : Finset Nat,
+      IsCompleteRestrictedRuler N A /\ 16 * A.card ^ 2 <= 39 * N
+\end{Verbatim}
+(Rendered in ASCII above---translating Unicode quantifiers, sums, inequalities, and angle brackets---from the exact Lean~4 source files in the repository. Note that the Lean theorems establish the $\liminf$ statement $\exists N > L$; deducing $c^2 = \lim_{N\to\infty} M(N)^2/N \le |b|^2$ uses the classical limit-existence theorem of R\'edei and R\'enyi~\cite{RedeiRenyi1949}.)
+
+\subsection{Module Architecture and Axiom Audit}
+
+Table~\ref{tab:modules} summarizes the Lean~4 module architecture. Every one of the $4{,}000$ pairs $(i, e) \in \{0, \dots, 1999\} \times \{0, 1\}$ in~\eqref{eq:int-cert} is verified directly by the Lean~4 kernel's \texttt{decide} tactic without ever touching \texttt{native\_decide}: the $1{,}680$ active shifts $0 \le i < 1680$ ($3{,}360$ inequalities) are partitioned into $8$ workload-balanced contiguous slices \texttt{[0,109)}, \texttt{[109,226)}, \texttt{[226,352)}, \texttt{[352,493)}, \texttt{[493,652)}, \texttt{[652,841)}, \texttt{[841,1087)}, \texttt{[1087,1680)} (\texttt{Check/Slice0.lean}--\texttt{Slice7.lean}), each checked in roughly $20$\,s, and the $320$ tail shifts $1680 \le i < 2000$ ($640$ inequalities) are verified by \texttt{CertData.tail\_ok} checking $2000\,L_{\mathrm{int}}\,B_i \ge 10^{16}$ via \texttt{decide}; \texttt{CertVerify.lean} combines all nine kernel certificates into \texttt{certProfile\_cplus\_ge\_one}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Lean~4.31.0 module inventory (all modules build with zero \texttt{sorry}, zero \texttt{native\_decide}, zero warnings).}
+\label{tab:modules}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Module & Role in the Formal Proof \\
+\midrule
+\texttt{RuzsaSplit.lean} & Ruzsa partition $R_1 = A \sqcup B$ in $\Z/(p_0-1) \times \F_{p_0}$ (Lemma~\ref{lem:ruzsa-split}) \\
+\texttt{Profile.lean} & \texttt{HeightProfile}, \texttt{CPlus}/\texttt{CMinus}, \texttt{Dominates}, seed (Lemma~\ref{lem:seed}) \\
+\texttt{FiniteHypergeom.lean} & Finite-sum hypergeometric variance $\le$ mean \& Chebyshev (Lemma~\ref{lem:hypergeom}) \\
+\texttt{HyperplaneCover.lean} & Simultaneous hyperplane covers over $\F_q$ (Lemma~\ref{lem:hyperplane}) \\
+\texttt{SplitStep.lean} & Single Ruzsa-split step \texttt{ruzsa\_split\_step} (Lemma~\ref{lem:means}, Thm.~\ref{thm:split-step}) \\
+\texttt{CarryFolding.lean} & Ruzsa cyclic difference bases and carry-free translation averaging \\
+\texttt{FoldingAndPatching.lean} & Carry-synchronized cyclic bases (Lemma~\ref{lem:carry-basis}) \\
+\texttt{Patching.lean} & Cyclic coordinate folding and Erd\H{o}s--G\'al patching (Lemmas~\ref{lem:folding},~\ref{lem:patching}) \\
+\texttt{Tower.lean} & \texttt{IsFoldable}, bootstrap + $K$-step tower, Theorem~\ref{thm:reduction} \\
+\texttt{CertData.lean}, \texttt{Slice0..7} & $\nu = 2000, Q = 10^8$ data and $8$ kernel \texttt{decide} slices \\
+\texttt{CertVerify.lean} & Bridge from integer slices to \texttt{certProfile : HeightProfile 2000} \\
+\texttt{Main.lean}, \texttt{CheckAxioms.lean} & Theorems~\ref{thm:reduction},~\ref{thm:exact},~\ref{thm:39_16} and axiom audit \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Running \texttt{lake build AutocorrRulers} followed by \texttt{lake env lean CheckAxioms.lean} produces the exact axiom output (verified on clean GitHub Actions CI run \href{https://github.com/lluiseriksson/erdos-170-autocorrelation/actions/runs/46417359652}{\texttt{\#46417359652}}):
+\begin{Verbatim}[fontsize=\scriptsize]
+'AutocorrRulers.erdos_170_autocorrelation_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AutocorrRulers.erdos_170_exact_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AutocorrRulers.erdos_170_39_16' depends on axioms: [propext, Classical.choice, Quot.sound]
+\end{Verbatim}
+An independent arbitrary-precision Python script (\texttt{scripts/verify\_cert\_exact.py}) also verifies all $4{,}000$ integer inequalities and confirms the exact reduced fraction
+\[
+|b|^2 \;=\; \frac{380{,}846{,}192{,}508{,}961}{156{,}250{,}000{,}000{,}000} \;=\; 2.4374156320573504 \;<\; \frac{39}{16}.
+\]
+
+\section{Concluding Remarks and Open Questions}
+\label{sec:conclusion}
+
+Theorem~\ref{thm:reduction}, Corollary~\ref{cor:continuous}, and Theorem~\ref{thm:exact} identify the limiting constant of Erd\H{o}s Problem \#170 with the continuous autocorrelation infimum $\Ac$ and narrow its value to the interval
+\[
+2.434467256\dots \;<\; c^2 \;=\; \Ac \;=\; \lim_{N \to \infty} \frac{M(N)^2}{N} \;\le\; 2.4374156320573504 \;<\; \frac{39}{16},
+\]
+closing $99.5\%$ of the gap between Wichmann's 1963 upper bound ($3.000$) and Leech's 1956 lower bound ($2.434467256\dots$). While Corollary~\ref{cor:continuous} resolves the asymptotic equivalence $c^2 = \Ac$, the exact numerical and analytic determination of $\Ac$ remains open:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Exact value of $\Ac = c^2$:} Informal $O(1/\nu)$ extrapolation from the discrete LP optima in Table~\ref{tab:convergence} suggests $\Ac \approx 2.43678$ (not a proved lower bound), still roughly $0.00231$ above Leech's single-frequency lower bound. Can multi-frequency Fourier dual test functions (extending Leech~\cite{Leech1956} and Bernshteyn--Tait~\cite{BernshteynTait2019}) raise the lower bound all the way to $\Ac$?
+  \item \emph{Regularity and uniqueness of the extremal measure:} Corollary~\ref{cor:continuous} shows that the infimum $\Ac$ is attained by a weak-$*$ limit measure $\mu \in \mathcal{M}_+([0,1])$. Does every minimizer take the asymmetric single-atom form $b_L \delta_0 + g(x)\,dx$ (up to reflection $x \mapsto 1 - x$), and does $g$ satisfy an explicit nonlinear integral equation on $[x_0, 1 - x_0]$?
+\end{enumerate}
+
+\paragraph{AI Assistance Disclosure.}
+The mathematical proof strategy, numerical profile optimization, Lean~4 formalization, and manuscript preparation were developed by the author with computational and formalization assistance from Google Antigravity AI agents. All mathematical theorems and numerical inequalities were independently machine-checked by the Lean~4.31.0 kernel (without \texttt{sorry} or \texttt{native\_decide}) and verified by continuous integration.
+
+\begin{thebibliography}{99}
+
+\bibitem{Anon2026}
+Anonymous,
+\emph{Breaking the $3$ barrier for restricted sparse rulers},
+preprint, November 2026.
+
+\bibitem{BernshteynTait2019}
+A.~Bernshteyn and M.~Tait,
+\emph{Improved lower bound for difference bases},
+Journal of Number Theory \textbf{199} (2019), 159--173.
+
+\bibitem{ErdosGal1948}
+P.~Erd\H{o}s and I.~S.~G\'al,
+\emph{On the representation of $1, 2, \dots, N$ by differences},
+Indagationes Mathematicae \textbf{10} (1948), 379--382.
+
+\bibitem{ErdosProblems170}
+T.~F.~Bloom,
+\emph{Erd\H{o}s Problem \#170},
+\url{https://www.erdosproblems.com/170}, accessed November 2026.
+
+\bibitem{Eriksson2026}
+L.~Eriksson,
+\emph{Breaking the $3$ Barrier for Erd\H{o}s Problem \#170: A Formally Verified Sparse Ruler Bound $25|A|^2 \le 73N$},
+AIRR.SCIENCE record \texttt{ARR-2026-2HF5FA61MH8CQVM7}, November 29, 2026,
+\url{https://airr.science/papers/ARR-2026-2HF5FA61MH8CQVM7/}.
+
+\bibitem{Leech1956}
+J.~Leech,
+\emph{On the representation of $1, 2, \dots, n$ by differences},
+Journal of the London Mathematical Society \textbf{31} (1956), 160--169.
+
+\bibitem{RedeiRenyi1949}
+L.~R\'edei and A.~R\'enyi,
+\emph{On the representation of the numbers $1, 2, \dots, N$ by means of differences},
+Matematicheskii Sbornik \textbf{24(66)} (1949), 385--389.
+
+\bibitem{Ruzsa1993}
+I.~Z.~Ruzsa,
+\emph{Solving a linear equation in a set of integers I},
+Acta Arithmetica \textbf{65} (1993), 259--282.
+
+\bibitem{Schulzee2026}
+\texttt{schulzee},
+\emph{An improved upper bound for restricted sparse rulers via iterated parity lifting},
+GitHub preprint, November 30, 2026.
+
+\bibitem{Wichmann1963}
+B.~Wichmann,
+\emph{A note on restricted difference bases},
+Journal of the London Mathematical Society \textbf{38} (1963), 465--466.
+
+\end{thebibliography}
+
+
+\clearpage
+\appendix
+\section{Complete Exact Integer Certificate (\texorpdfstring{$B_{320}, \dots, B_{1679}$}{B\_320..B\_1679})}
+\label{app:cert}
+
+For full standalone reproducibility from this manuscript alone, we print all $1{,}360$ nontrivial interior integer weights $B_{320}, \dots, B_{1679}$ of the $\nu = 2000$, $Q = 10^8$ certificate ($L_{\mathrm{int}} = 62{,}665{,}032$, $B_0 = \dots = B_{319} = 0$, $B_{1680} = \dots = B_{1999} = 79{,}790$, $\sum_{a=0}^{1999} B_a = 93{,}457{,}216$). Each row begins with its starting index $a$ followed by the $16$ consecutive integers $B_a, \dots, B_{a+15}$:
+
+\begin{Verbatim}[fontsize=\tiny]
+ 320:    33,   110,   186,   263,   340,   417,   494,   571,   648,   725,   802,   879,   957,  1034,  1112,  1189
+ 336:  1267,  1344,  1422,  1500,  1578,  1656,  1734,  1812,  1890,  1968,  2046,  2125,  2203,  2281,  2360,  2438
+ 352:  2517,  2595,  2674,  2753,  2832,  2911,  2990,  3069,  3148,  3227,  3306,  3385,  3464,  3544,  3623,  3703
+ 368:  3782,  3862,  3941,  4021,  4101,  4181,  4260,  4340,  4420,  4500,  4580,  4661,  4741,  4821,  4901,  4982
+ 384:  5062,  5142,  5223,  5303,  5384,  5465,  5545,  5626,  5707,  5788,  5869,  5950,  6031,  6112,  6193,  6274
+ 400:  6355,  6437,  6518,  6599,  6681,  6762,  6844,  6925,  7007,  7088,  7170,  7252,  7334,  7415,  7497,  7579
+ 416:  7661,  7743,  7825,  7907,  7989,  8072,  8154,  8236,  8318,  8401,  8483,  8566,  8648,  8731,  8813,  8896
+ 432:  8979,  9061,  9144,  9227,  9310,  9392,  9475,  9558,  9641,  9724,  9807,  9891,  9974, 10057, 10140, 10223
+ 448: 10307, 10390, 10473, 10557, 10640, 10724, 10807, 10891, 10974, 11058, 11142, 11225, 11309, 11393, 11477, 11561
+ 464: 11644, 11728, 11812, 11896, 11980, 12064, 12148, 12233, 12317, 12401, 12485, 12569, 12654, 12738, 12822, 12907
+ 480: 12991, 13075, 13160, 13244, 13329, 13413, 13498, 13583, 13667, 13752, 13837, 13921, 14006, 14091, 14176, 14260
+ 496: 14345, 14430, 14515, 14600, 14685, 14770, 14855, 14940, 15025, 15110, 15195, 15280, 15365, 15451, 15536, 15621
+ 512: 15706, 15792, 15877, 15962, 16047, 16133, 16218, 16304, 16389, 16474, 16560, 16645, 16731, 16816, 16902, 16988
+ 528: 17073, 17159, 17244, 17330, 17416, 17501, 17587, 17673, 17758, 17844, 17930, 18016, 18102, 18187, 18273, 18359
+ 544: 18445, 18531, 18617, 18703, 18788, 18874, 18960, 19046, 19132, 19218, 19304, 19390, 19476, 19562, 19648, 19734
+ 560: 19820, 19907, 19993, 20079, 20165, 20251, 20337, 20423, 20509, 20596, 20682, 20768, 20854, 20940, 21026, 21113
+ 576: 21199, 21285, 21371, 21458, 21544, 21630, 21716, 21803, 21889, 21975, 22062, 22148, 22234, 22320, 22407, 22493
+ 592: 22579, 22666, 22752, 22838, 22925, 23011, 23097, 23184, 23270, 23356, 23443, 23529, 23615, 23702, 23788, 23874
+ 608: 23961, 24047, 24133, 24220, 24306, 24392, 24479, 24565, 24651, 24738, 24824, 24910, 24997, 25083, 25169, 25256
+ 624: 25342, 25428, 25515, 25601, 25687, 25773, 25860, 25946, 26032, 26119, 26205, 26291, 26377, 26464, 26550, 26636
+ 640: 26722, 26809, 26895, 26981, 27067, 27153, 27239, 27326, 27412, 27498, 27584, 27670, 27756, 27842, 27929, 28015
+ 656: 28101, 28187, 28273, 28359, 28445, 28531, 28617, 28703, 28789, 28875, 28961, 29047, 29133, 29219, 29304, 29390
+ 672: 29476, 29562, 29648, 29734, 29819, 29905, 29991, 30077, 30163, 30248, 30334, 30420, 30505, 30591, 30677, 30762
+ 688: 30848, 30933, 31019, 31105, 31190, 31276, 31361, 31446, 31532, 31617, 31703, 31788, 31873, 31959, 32044, 32129
+ 704: 32215, 32300, 32385, 32470, 32556, 32641, 32726, 32811, 32896, 32981, 33066, 33151, 33236, 33321, 33406, 33491
+ 720: 33576, 33661, 33746, 33830, 33915, 34000, 34085, 34169, 34254, 34339, 34423, 34508, 34592, 34677, 34761, 34846
+ 736: 34930, 35015, 35099, 35183, 35268, 35352, 35436, 35521, 35605, 35689, 35773, 35857, 35941, 36025, 36109, 36193
+ 752: 36277, 36361, 36445, 36529, 36613, 36696, 36780, 36864, 36948, 37031, 37115, 37198, 37282, 37365, 37449, 37532
+ 768: 37616, 37699, 37782, 37866, 37949, 38032, 38115, 38198, 38282, 38365, 38448, 38531, 38613, 38696, 38779, 38862
+ 784: 38945, 39028, 39110, 39193, 39276, 39358, 39441, 39523, 39606, 39688, 39770, 39853, 39935, 40017, 40099, 40182
+ 800: 40264, 40346, 40428, 40510, 40592, 40674, 40756, 40837, 40919, 41001, 41082, 41164, 41246, 41327, 41409, 41490
+ 816: 41572, 41653, 41734, 41815, 41897, 41978, 42059, 42140, 42221, 42302, 42383, 42464, 42545, 42625, 42706, 42787
+ 832: 42867, 42948, 43029, 43109, 43189, 43270, 43350, 43430, 43511, 43591, 43671, 43751, 43831, 43911, 43991, 44071
+ 848: 44151, 44230, 44310, 44390, 44469, 44549, 44628, 44708, 44787, 44866, 44946, 45025, 45104, 45183, 45262, 45341
+ 864: 45420, 45499, 45578, 45656, 45735, 45814, 45892, 45971, 46049, 46128, 46206, 46284, 46363, 46441, 46519, 46597
+ 880: 46675, 46753, 46831, 46909, 46987, 47064, 47142, 47219, 47297, 47374, 47452, 47529, 47606, 47684, 47761, 47838
+ 896: 47915, 47992, 48069, 48146, 48223, 48299, 48376, 48452, 48529, 48605, 48682, 48758, 48835, 48911, 48987, 49063
+ 912: 49139, 49215, 49291, 49367, 49442, 49518, 49594, 49669, 49745, 49820, 49895, 49971, 50046, 50121, 50196, 50271
+ 928: 50346, 50421, 50496, 50571, 50645, 50720, 50794, 50869, 50943, 51018, 51092, 51166, 51240, 51314, 51388, 51462
+ 944: 51536, 51610, 51683, 51757, 51831, 51904, 51978, 52051, 52124, 52197, 52270, 52344, 52416, 52489, 52562, 52635
+ 960: 52708, 52780, 52853, 52925, 52998, 53070, 53142, 53214, 53286, 53358, 53430, 53502, 53574, 53646, 53717, 53789
+ 976: 53860, 53932, 54003, 54075, 54146, 54217, 54288, 54359, 54430, 54500, 54571, 54642, 54712, 54783, 54853, 54924
+ 992: 54994, 55064, 55134, 55204, 55274, 55344, 55414, 55483, 55553, 55623, 55692, 55761, 55831, 55900, 55969, 56038
+1008: 56107, 56176, 56245, 56313, 56382, 56451, 56519, 56588, 56656, 56724, 56792, 56860, 56928, 56996, 57064, 57132
+1024: 57199, 57267, 57334, 57402, 57469, 57536, 57604, 57671, 57738, 57805, 57871, 57938, 58005, 58071, 58138, 58204
+1040: 58270, 58337, 58403, 58469, 58535, 58601, 58666, 58732, 58798, 58863, 58929, 58994, 59059, 59125, 59190, 59255
+1056: 59320, 59384, 59449, 59514, 59578, 59643, 59707, 59771, 59836, 59900, 59964, 60028, 60092, 60155, 60219, 60283
+1072: 60346, 60409, 60473, 60536, 60599, 60662, 60725, 60788, 60851, 60913, 60976, 61039, 61101, 61163, 61225, 61288
+1088: 61350, 61412, 61473, 61535, 61597, 61658, 61720, 61781, 61843, 61904, 61965, 62026, 62087, 62148, 62208, 62269
+1104: 62330, 62390, 62450, 62511, 62571, 62631, 62691, 62751, 62811, 62870, 62930, 62989, 63049, 63108, 63167, 63227
+1120: 63286, 63345, 63403, 63462, 63521, 63579, 63638, 63696, 63754, 63813, 63871, 63929, 63987, 64044, 64102, 64160
+1136: 64217, 64274, 64332, 64389, 64446, 64503, 64560, 64617, 64673, 64730, 64787, 64843, 64899, 64956, 65012, 65068
+1152: 65124, 65179, 65235, 65291, 65346, 65402, 65457, 65512, 65567, 65622, 65677, 65732, 65787, 65842, 65896, 65951
+1168: 66005, 66059, 66113, 66167, 66221, 66275, 66329, 66382, 66436, 66489, 66543, 66596, 66649, 66702, 66755, 66808
+1184: 66860, 66913, 66966, 67018, 67070, 67123, 67175, 67227, 67279, 67330, 67382, 67434, 67485, 67536, 67588, 67639
+1200: 67690, 67741, 67792, 67843, 67893, 67944, 67994, 68045, 68095, 68145, 68195, 68245, 68295, 68345, 68394, 68444
+1216: 68493, 68543, 68592, 68641, 68690, 68739, 68788, 68836, 68885, 68933, 68982, 69030, 69078, 69126, 69174, 69222
+1232: 69270, 69317, 69365, 69412, 69460, 69507, 69554, 69601, 69648, 69695, 69741, 69788, 69834, 69881, 69927, 69973
+1248: 70019, 70065, 70111, 70157, 70202, 70248, 70293, 70339, 70384, 70429, 70474, 70519, 70564, 70608, 70653, 70697
+1264: 70742, 70786, 70830, 70874, 70918, 70962, 71006, 71049, 71093, 71136, 71179, 71222, 71266, 71308, 71351, 71394
+1280: 71437, 71479, 71522, 71564, 71606, 71648, 71690, 71732, 71774, 71816, 71857, 71899, 71940, 71981, 72022, 72063
+1296: 72104, 72145, 72186, 72226, 72267, 72307, 72347, 72387, 72427, 72467, 72507, 72547, 72587, 72626, 72665, 72705
+1312: 72744, 72783, 72822, 72861, 72899, 72938, 72977, 73015, 73053, 73091, 73129, 73167, 73205, 73243, 73281, 73318
+1328: 73356, 73393, 73430, 73467, 73504, 73541, 73578, 73615, 73651, 73688, 73724, 73760, 73796, 73832, 73868, 73904
+1344: 73940, 73975, 74011, 74046, 74081, 74116, 74151, 74186, 74221, 74256, 74290, 74325, 74359, 74393, 74427, 74461
+1360: 74495, 74529, 74563, 74596, 74630, 74663, 74696, 74730, 74763, 74796, 74828, 74861, 74894, 74926, 74959, 74991
+1376: 75023, 75055, 75087, 75119, 75151, 75182, 75214, 75245, 75276, 75307, 75339, 75369, 75400, 75431, 75462, 75492
+1392: 75523, 75553, 75583, 75613, 75643, 75673, 75703, 75732, 75762, 75791, 75820, 75850, 75879, 75908, 75937, 75965
+1408: 75994, 76022, 76051, 76079, 76107, 76136, 76163, 76191, 76219, 76247, 76274, 76302, 76329, 76356, 76383, 76410
+1424: 76437, 76464, 76491, 76517, 76544, 76570, 76596, 76622, 76648, 76674, 76700, 76726, 76751, 76777, 76802, 76827
+1440: 76852, 76877, 76902, 76927, 76952, 76976, 77001, 77025, 77049, 77074, 77098, 77122, 77145, 77169, 77193, 77216
+1456: 77240, 77263, 77286, 77309, 77332, 77355, 77378, 77400, 77423, 77445, 77467, 77489, 77512, 77534, 77555, 77577
+1472: 77599, 77620, 77642, 77663, 77684, 77705, 77726, 77747, 77768, 77788, 77809, 77829, 77850, 77870, 77890, 77910
+1488: 77930, 77950, 77969, 77989, 78008, 78028, 78047, 78066, 78085, 78104, 78123, 78142, 78160, 78179, 78197, 78215
+1504: 78233, 78252, 78269, 78287, 78305, 78323, 78340, 78358, 78375, 78392, 78409, 78426, 78443, 78460, 78476, 78493
+1520: 78509, 78526, 78542, 78558, 78574, 78590, 78606, 78621, 78637, 78652, 78668, 78683, 78698, 78713, 78728, 78743
+1536: 78758, 78772, 78787, 78801, 78815, 78830, 78844, 78858, 78872, 78885, 78899, 78913, 78926, 78939, 78953, 78966
+1552: 78979, 78992, 79004, 79017, 79030, 79042, 79055, 79067, 79079, 79091, 79103, 79115, 79127, 79138, 79150, 79161
+1568: 79173, 79184, 79195, 79206, 79217, 79228, 79238, 79249, 79259, 79270, 79280, 79290, 79300, 79310, 79320, 79330
+1584: 79340, 79349, 79358, 79368, 79377, 79386, 79395, 79404, 79413, 79422, 79430, 79439, 79447, 79455, 79464, 79472
+1600: 79480, 79488, 79495, 79503, 79511, 79518, 79526, 79533, 79540, 79547, 79554, 79561, 79568, 79574, 79581, 79587
+1616: 79594, 79600, 79606, 79612, 79618, 79624, 79629, 79635, 79641, 79646, 79651, 79657, 79662, 79667, 79672, 79676
+1632: 79681, 79686, 79690, 79695, 79699, 79703, 79707, 79711, 79715, 79719, 79723, 79726, 79730, 79733, 79737, 79740
+1648: 79743, 79746, 79749, 79752, 79754, 79757, 79759, 79762, 79764, 79766, 79768, 79770, 79772, 79774, 79776, 79777
+1664: 79779, 79780, 79782, 79783, 79784, 79785, 79786, 79787, 79788, 79788, 79789, 79789, 79789, 79790, 79790, 79790
+\end{Verbatim}
+
+\end{document}
