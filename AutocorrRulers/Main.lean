@@ -41,7 +41,7 @@ theorem erdos_170_autocorrelation_bound
       ((A.card : ℝ) ^ 2 / (N : ℝ) ≤ b.mass ^ 2 + ε) :=
   Tower.erdos_170_autocorrelation_bound hν b hb ε hε L
 
-/-- **Theorem 2 (Exact Record Bound `c² ≤ 2.4374156320573504`):**
+/-- **Theorem 2 (Exact Certificate Bound `c² ≤ 2.4374156320573504`):**
 For every `ε > 0` and every `L : ℕ`, there exist `N > L` and a complete restricted sparse ruler
 `A ⊆ {0, …, N}` with `|A|² / N ≤ 24374156320573504 / 10000000000000000 + ε`. -/
 theorem erdos_170_exact_bound (ε : ℝ) (hε : 0 < ε) (L : ℕ) :
@@ -54,7 +54,7 @@ theorem erdos_170_exact_bound (ε : ℝ) (hε : 0 < ε) (L : ℕ) :
   rw [certProfile_mass_sq] at hbound
   exact ⟨N, hN, A, hRuler, hbound⟩
 
-/-- **Theorem 3 (Clean Rational World Record `16 |A|² ≤ 39 N`, i.e., `c² ≤ 39 / 16 = 2.4375`):**
+/-- **Theorem 3 (Clean Rational Bound `16 |A|² ≤ 39 N`, i.e., `c² ≤ 39 / 16 = 2.4375`):**
 For every `L : ℕ`, there exist `N > L` and a complete restricted sparse ruler `A ⊆ {0, …, N}`
 satisfying `16 * A.card ^ 2 ≤ 39 * N`. -/
 theorem erdos_170_39_16 (L : ℕ) :

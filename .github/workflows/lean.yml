@@ -1,4 +1,4 @@
-name: Lean 4 Formal Verification (Erdős #170 Autocorrelation Record)
+name: Lean 4 Formal Verification (Erdős #170 Autocorrelation Bound)
 
 on:
   push:

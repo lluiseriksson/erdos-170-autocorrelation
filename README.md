@@ -10,7 +10,7 @@ $$c^2 \;=\; \mathcal{A} \;=\; \lim_{N \to \infty} \frac{M(N)^2}{N} \;\le\; \frac
 
 This closes **99.5%** of the gap between Wichmann's 1963 upper bound (`3.000`) and Leech's 1956 lower bound (`2.434467256...`), sitting within `0.00295` of Leech's lower bound.
 
-> **Open status note:** While Corollary 1.3 proves the exact identity $c^2 = \mathcal{A}$, the exact numerical value of $c^2 = \mathcal{A}$ remains open within $(2.434467256, 2.4374156320573504]$ (with Bernshteyn–Tait 2019 giving $c^2 > 2.434467256 + \varepsilon$).
+> **Open status & calibration note:** While Corollary 1.3 proves the exact identity $c^2 = \mathcal{A}$, the exact numerical value of $c^2 = \mathcal{A}$ remains open. Our bound $c^2 \le 2.4374156320573504 < 39/16$ is verified **end-to-end in Lean 4.31.0 + Mathlib** (zero `sorry`, zero `native_decide`). A tighter numerical upper bound $c < 1.5610178217$ ($c^2 < 2.436777$) together with a lower bound $c > 1.5602939647$ ($c^2 > 2.434517$), certified in SageMath (with Lean 4.24.0 checking the forward transfer and effective series), is published in [`ARR-2026-3Y19VD63TP8SHBP5`](https://airr.science/papers/ARR-2026-3Y19VD63TP8SHBP5/).
 
 ## Historical Progression of Upper Bounds on $c^2$
 
@@ -18,10 +18,11 @@ This closes **99.5%** of the gap between Wichmann's 1963 upper bound (`3.000`) a
 | :--- | :--- | :--- | :--- |
 | 1956 | Leech (lower bound) | $c^2 \ge 2.434467256\dots$ | Classical |
 | 1963 | Wichmann | $c^2 \le 3.000$ | Classical |
-| 2026-11-29 | Anonymous (`[An26]`) | $c^2 \le 2.9912 < 3$ | None public |
+| 2026-11-29 | Anonymous (`[An26]`, `ARR-2026-0M01J8552W9GAR5R`) | $c^2 \le 2.9912 < 3$ | None public |
 | 2026-11-29 | Eriksson (`[Er26]`, `ARR-2026-2HF5FA61MH8CQVM7`) | $c^2 \le 73/25 = 2.920$ | Lean 4.31.0 |
 | 2026-11-30 | `schulzee` (iterated $\mathbb{Z}/2$ parity tower) | $c^2 \le 2.648747012$ | None public |
-| **2026-11-30** | **This work (Ruzsa-split infinitesimal tower)** | **$c^2 \le 2.4374156320573504 < 39/16$** | **Lean 4.31.0 (0 `sorry`, 0 `native_decide`)** |
+| **2026-11-30** | **This work (Ruzsa-split infinitesimal tower, `ARR-2026-10K61V251K9NX9NG`)** | **$c^2 \le 2.4374156320573504 < 39/16$** | **End-to-end Lean 4.31.0 + Mathlib (0 `sorry`, 0 `native_decide`)** |
+| 2026-12-03 | Anonymous (`ARR-2026-3Y19VD63TP8SHBP5`) | $c^2 < 2.436777$ ($c < 1.5610178217$) | SageMath certificate + Lean 4.24.0 transfer/series |
 
 ## Formalized Headline Theorems
 
@@ -44,7 +45,7 @@ All three headline theorems in [`AutocorrRulers/Main.lean`](AutocorrRulers/Main.
          IsCompleteRestrictedRuler N A ∧
          ((A.card : ℝ) ^ 2 / (N : ℝ) ≤ (24374156320573504 : ℝ) / 10000000000000000 + ε)
    ```
-3. **`AutocorrRulers.erdos_170_39_16`** (Clean Rational Record `16 |A|² ≤ 39 N`):
+3. **`AutocorrRulers.erdos_170_39_16`** (Clean Rational Bound `16 |A|² ≤ 39 N`):
    ```lean
    theorem erdos_170_39_16 (L : ℕ) :
        ∃ N > L, ∃ A : Finset ℕ,
